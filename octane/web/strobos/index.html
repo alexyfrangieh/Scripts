@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Strobos – Image/Video Mosaic & Palette</title>
+    <style>
+      :root {
+        --bg: #f5f7fb;
+        --panel: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0ea5a5;
+        --btn: #e2e8f0;
+        --border: #cbd5e1;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 12px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; }
+      header { padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--panel); display: flex; align-items: center; gap: 8px; }
+      header h1 { font-size: 14px; margin: 0; font-weight: 600; }
+      main { display: grid; grid-template-columns: 1fr; gap: 0; min-height: 0; }
+      aside { background: var(--panel); overflow: auto; border-right: 1px solid var(--border); padding: 8px; }
+      section { padding: 6px 8px; overflow: hidden; }
+      /* Palettes: separate selector and preview modules */
+      .pal-right { border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: #f8fafc; }
+      .pal-right .color-list { grid-template-columns: repeat(6, minmax(24px, 1fr)); }
+      fieldset { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 6px; padding: 8px; background: #fafcff; }
+      legend { color: var(--muted); padding: 0 6px; font-size: 10px; }
+      .row { display: grid; grid-template-columns: 1fr 80px; gap: 4px; align-items: center; margin: 3px 0; }
+      .row-tight { grid-template-columns: auto 1fr; }
+      .row > label { color: var(--muted); font-size: 11px; }
+      .nowrap { flex-wrap: nowrap; }
+      input[type="number"], input[type="text"], select { width: 100%; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border); background: #f8fafc; color: var(--text); }
+      input[type="range"] { width: 100%; }
+      button { background: var(--btn); color: var(--text); border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+      button.primary { background: #14b8a6; border-color: #0ea5a5; color: #ffffff; }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      .stack { display: grid; gap: 6px; }
+      .hstack { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+      .spinner { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; display: inline-block; animation: spin 0.8s linear infinite; }
+      @keyframes spin { to { transform: rotate(1turn); } }
+      .hidden { display: none !important; }
+      /* lightweight progress bar */
+      .prog { position: relative; width: 100%; height: 6px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+      .prog .bar { height: 100%; width: 0%; background: var(--accent); transition: width .15s linear; }
+      #drop { border: 1px dashed var(--border); border-radius: 8px; padding: 8px; color: var(--muted); text-align: center; background: #f8fafc; }
+      #stageWrap { display: grid; place-items: center; height: 100%; background:
+        linear-gradient(0deg, rgba(15,23,42,0.04) 1px, transparent 1px) 0 0/20px 20px,
+        linear-gradient(90deg, rgba(15,23,42,0.04) 1px, transparent 1px) 0 0/20px 20px; }
+      #stageWrap > canvas { margin: 0 auto; display: block; }
+      canvas { max-width: 100%; image-rendering: pixelated; background: transparent; }
+      .color-list { display: grid; grid-template-columns: repeat(8, minmax(24px, 1fr)); gap: 6px; }
+      .color-list input[type="color"] { width: 100%; height: 24px; padding: 0; border: none; background: transparent; }
+      .small { font-size: 11px; color: var(--muted); }
+      .pad { padding-top: 4px; }
+      /* Bottom panes: compact height, tighter spacing */
+      #sbBottom { height: 28vh; min-height: 160px; max-height: 40vh; position: relative; }
+      #sbBottom .tab-content { height: calc(100% - 32px); overflow: hidden; }
+      /* Use grid so multiple small modules can share a row */
+      .sb-pane { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-flow: row dense; align-items: start; align-content: start; gap: 8px; height: 100%; overflow: auto; padding-bottom: 6px; }
+      .sb-pane fieldset { min-width: 0; max-height: 100%; overflow: auto; }
+      /* two-column import */
+      .import-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+      /* export grid: fields + vertical actions */
+      .export-grid { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+      .export-actions { display: grid; gap: 8px; grid-template-rows: auto auto 1fr; }
+      .export-meta-group { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+      .export-meta-group button { font-size: 10px; padding: 4px; }
+      button.danger { background-color: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Sandbox: Mosaic + Palette Processor</h1>
+      <div class="hstack" style="margin-left:12px; gap:8px; align-items:center;">
+        <label class="small" for="projectNameHdr">Project</label>
+        <input id="projectNameHdr" type="text" placeholder="my-project" style="width:160px;"/>
+      </div>
+      <div class="hstack" style="margin-left:auto; gap:10px; align-items:center;">
+        <label class="small">🔍 <input id="zoom" type="range" min="10" max="800" value="100"/></label>
+        <span class="small" id="zoomLabel">100%</span>
+        <button id="zoomFit" title="Fit to view">Fit</button>
+        <button id="zoomReset" title="Reset zoom">1:1</button>
+        <button id="hardReload" title="Force page reload (cache-bust)">Reload</button>
+        <button id="nukePage" class="danger" title="Clear caches/storage and reload">NUKE</button>
+        <span id="sseStatus" class="small" style="margin-left:6px;color:#64748b;">SSE: …</span>
+        <label class="small"><input id="portrait" type="checkbox"/> Portrait</label>
+        <label class="small"><input id="overlayOnHdr" type="checkbox"/> Text Overlay</label>
+        <button id="forceRefresh" title="Refresh frame/overlay">Refresh</button>
+        <button id="showRaw" title="Draw server frame without processing (debug)">Raw</button>
+        <button id="navBack100" title="Back 100 frames">&lt;&lt;&lt;</button>
+        <button id="navBack10" title="Back 10 frames">&lt;&lt;</button>
+        <button id="navBack1" title="Back 1 frame">&lt;</button>
+        <input id="gotoFrame" type="number" min="0" value="0" style="width:80px"/>
+        <span id="totalFrames" class="small">/0</span>
+        <button id="navFwd1" title="Forward 1 frame">&gt;</button>
+        <button id="navFwd10" title="Forward 10 frames">&gt;&gt;</button>
+        <button id="navFwd100" title="Forward 100 frames">&gt;&gt;&gt;</button>
+        <span class="small" id="frameInfo"></span>
+        <span class="small" id="meta"></span>
+      </div>
+    </header>
+    <main>
+      <aside id="sbAside">
+        <div class="sb-tabs" role="tablist" aria-label="Settings Categories" style="margin-bottom:8px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="sb-tab" id="sb-tab-sources" role="tab" aria-controls="sb-cat-sources" aria-selected="true">Sources</button>
+          <button class="sb-tab" id="sb-tab-calib" role="tab" aria-controls="sb-cat-calib" aria-selected="false">Calib</button>
+          <button class="sb-tab" id="sb-tab-process" role="tab" aria-controls="sb-cat-process" aria-selected="false">Process</button>
+          <button class="sb-tab" id="sb-tab-palettes" role="tab" aria-controls="sb-cat-palettes" aria-selected="false">Palettes</button>
+          <button class="sb-tab" id="sb-tab-export" role="tab" aria-controls="sb-cat-export" aria-selected="false">Export</button>
+        </div>
+        <!-- View controls are in the header; removed from Sources tab on request -->
+
+        <fieldset>
+          <legend>Import</legend>
+          <div class="stack">
+            <div id="drop" tabindex="0">Drop image/video here or
+              <label><input type="file" id="file" accept="image/*,video/*" style="display:none" /><button id="pick">Browse…</button></label>
+            </div>
+            <div class="hstack pad">
+              <button id="play" disabled>Play</button>
+              <button id="pause" disabled>Pause</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Overlay</legend>
+          <div class="stack">
+            <div class="hstack pad">
+              <label class="hstack"><input id="overlayOn" type="checkbox" /> Show Octane overlay</label>
+              <button id="overlayRefresh">Refresh overlay</button>
+            </div>
+            <div class="hstack pad">
+              <label class="hstack small"><input id="overlayKey" type="checkbox" /> Remove BG</label>
+              <input id="overlayKeyColor" type="color" value="#000000" title="BG key color" />
+              <label class="small">Tol <input id="overlayTol" type="range" min="0" max="64" value="8"/></label>
+              <span class="small" id="importStatus"></span>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Server Source</legend>
+          <div class="stack">
+            <div class="hstack small"><label><input id="useServerFrames" type="checkbox" checked /> Use server source</label></div>
+            <div class="row row-tight"><label>Root</label><input id="serverRoot" type="text" value="/mnt/raid0/octane/sources/pink_panther_frames" style="width:100%" /></div>
+            <div class="row row-tight"><label>Directory</label><select id="serverDirSelect" style="width:100%"></select></div>
+            <div class="hstack small nowrap">
+              <label class="hstack"><input id="srvRangeAll" type="radio" name="srvRange" checked /> All</label>
+              <label>From <input id="srvFrom" type="number" min="0" max="99999" value="0" style="width:72px"/></label>
+              <label>To <input id="srvTo" type="number" min="0" max="99999" value="0" style="width:72px"/></label>
+              <button id="srvRefresh">Refresh dirs</button>
+              <span id="srvBusy" class="spinner hidden" title="Working"></span>
+              <span class="small" id="srvStatus"></span>
+            </div>
+            <div id="srvProgWrap" class="hidden" style="margin-top:4px">
+              <div class="prog"><div id="srvProgBar" class="bar"></div></div>
+              <div class="small" id="srvProgText" style="margin-top:2px; color: var(--muted);"></div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Crop</legend>
+          <div class="hstack">
+            <label class="hstack"><input id="cropOn" type="checkbox" /> Crop to ratio</label>
+            <select id="cropRatio">
+              <option value="output">Match output</option>
+              <option value="1:1">1:1</option>
+              <option value="4:3">4:3</option>
+              <option value="16:9" selected>16:9</option>
+              <option value="9:16">9:16</option>
+              <option value="3:2">3:2</option>
+            </select>
+          </div>
+          <div class="row"><label>Anchor</label>
+            <select id="cropAnchor">
+              <option value="top-left" selected>Top-Left</option>
+              <option value="top">Top</option>
+              <option value="top-right">Top-Right</option>
+              <option value="left">Left</option>
+              <option value="center">Center</option>
+              <option value="right">Right</option>
+              <option value="bottom-left">Bottom-Left</option>
+              <option value="bottom">Bottom</option>
+              <option value="bottom-right">Bottom-Right</option>
+            </select>
+          </div>
+          <div class="small">Cropping is applied before fitting.</div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Canvas</legend>
+          <div class="row"><label>Preset</label>
+            <span class="hstack">
+              <select id="sbPreset" style="min-width:140px"></select>
+              <button id="sbAddPreset" title="Add current size as preset">+</button>
+            </span>
+          </div>
+          <div class="row"><label>Target Width</label><input id="outW" type="number" min="1" value="1920" /></div>
+          <div class="row"><label>Target Height</label><input id="outH" type="number" min="1" value="1080" /></div>
+          <div class="row"><label>Fit</label>
+            <select id="fit">
+              <option value="contain">Contain</option>
+              <option value="cover">Cover</option>
+              <option value="stretch">Stretch</option>
+              <option value="none">None (source)</option>
+            </select>
+          </div>
+          <div class="row"><label>Align</label>
+            <select id="align">
+              <option value="top-left" selected>Top-Left</option>
+              <option value="top">Top</option>
+              <option value="top-right">Top-Right</option>
+              <option value="left">Left</option>
+              <option value="center">Center</option>
+              <option value="right">Right</option>
+              <option value="bottom-left">Bottom-Left</option>
+              <option value="bottom">Bottom</option>
+              <option value="bottom-right">Bottom-Right</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Levels (Parent)</legend>
+          <div class="row"><label>Order</label><input id="orderLevels" type="number" min="1" max="9" value="1" /></div>
+          <div class="hstack small">
+            <label><input id="doLevels" type="checkbox" /> Enable Levels</label>
+            <span class="small" style="margin-left:auto"></span>
+            <label title="Solo Levels"><input id="soloLevels" type="checkbox" /> S</label>
+            <label title="Mute Levels"><input id="muteLevels" type="checkbox" /> M</label>
+          </div>
+          <div class="row"><label>Black</label><input id="lvlB" type="range" min="0" max="255" value="0" /></div>
+          <div class="row"><label>Gamma</label><input id="lvlG" type="range" min="10" max="300" value="100" /></div>
+          <div class="row"><label>White</label><input id="lvlW" type="range" min="0" max="255" value="255" /></div>
+          <div class="hstack small"><label><input id="doGray" type="checkbox" /> Grayscale first</label></div>
+          <div class="hstack small"><label><input id="invert" type="checkbox" /> Invert after levels</label></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Mosaic</legend>
+          <div class="row"><label>Order</label><input id="orderMosaic" type="number" min="1" max="9" value="2" /></div>
+          <div class="hstack small">
+            <label><input id="doMosaic" type="checkbox" /> Enable Mosaic</label>
+            <span class="small" style="margin-left:auto"></span>
+            <label title="Solo Mosaic"><input id="soloMosaic" type="checkbox" /> S</label>
+            <label title="Mute Mosaic"><input id="muteMosaic" type="checkbox" /> M</label>
+          </div>
+          <div class="hstack small"><label><input id="linkUnit" type="checkbox" /> Link to Octane unit</label><span class="small" id="unitInfo"></span></div>
+          <div class="row"><label>Block W</label><input id="blkW" type="number" min="1" value="8" /></div>
+          <div class="row"><label>Block H</label><input id="blkH" type="number" min="1" value="8" /></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Posterize</legend>
+          <div class="row"><label>Order</label><input id="orderPoster" type="number" min="1" max="9" value="3" /></div>
+          <div class="hstack small">
+            <label><input id="doPoster" type="checkbox" /> Enable Posterize</label>
+            <span class="small" style="margin-left:auto"></span>
+            <label title="Solo Posterize"><input id="soloPoster" type="checkbox" /> S</label>
+            <label title="Mute Posterize"><input id="mutePoster" type="checkbox" /> M</label>
+          </div>
+          <div class="hstack small"><label><input id="lockToPalette" type="checkbox" /> Force index to palette</label><span class="small" id="lockInfo"></span></div>
+          <div class="row"><label>Levels</label><input id="postL" type="number" min="2" max="256" value="8" /></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Palette</legend>
+          <div class="row"><label>Order</label><input id="orderPalette" type="number" min="1" max="9" value="4" /></div>
+          <div class="hstack small">
+            <label><input id="doPalette" type="checkbox" /> Enable Palette</label>
+            <span class="small" style="margin-left:auto"></span>
+            <label title="Solo Palette"><input id="soloPalette" type="checkbox" /> S</label>
+            <label title="Mute Palette"><input id="mutePalette" type="checkbox" /> M</label>
+          </div>
+          <div class="hstack small"><label><input id="useLab" type="checkbox" checked /> Use LAB distance (perceptual)</label></div>
+          <div class="row"><label>Mode</label>
+            <select id="palMode">
+              <option value="none">None</option>
+              <option value="custom">Custom</option>
+              <option value="built">Built-in</option>
+            </select>
+          </div>
+          <div class="row"><label>Lower Index</label><input id="palRangeLow" type="number" min="0" value="0" /></div>
+          <div class="row"><label>Upper Index</label><input id="palRangeHigh" type="number" min="0" value="0" /></div>
+          <div id="customPal" class="stack" style="display:none">
+            <div class="hstack small">
+              <button id="addColor">+ Color</button>
+              <button id="clearColors">Clear</button>
+            </div>
+            <div id="colors" class="color-list"></div>
+          </div>
+          <div id="builtPal" class="stack" style="display:none">
+            <select id="builtSelect"></select>
+            <div class="hstack small">
+              <button id="loadPalettes">Load Palettes</button>
+              <span class="small" id="palCount"></span>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Palette Preview</legend>
+          <div class="pal-right stack" id="builtPreviewWrap" style="display:none">
+            <div class="small" id="builtPreviewTitle"></div>
+            <div class="color-list" id="builtPreview"></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Export</legend>
+          <div class="export-grid">
+            <div class="export-fields">
+              <div class="row"><label>Scale %</label><input id="scaleOut" type="number" min="10" max="800" value="100" /></div>
+              <div class="row"><label>Server Dir</label><input id="serverDir" type="text" placeholder="e.g. my-seq" /></div>
+              <div class="row"><label>From frame</label><input id="rangeFrom" type="number" min="0" value="0" /></div>
+              <div class="row"><label>To frame</label><input id="rangeTo" type="number" min="0" value="0" /></div>
+              <div class="row"><label>Workers</label><input id="workers" type="number" min="1" max="16" value="15" title="Concurrent export workers (1–16). Higher values use more CPU." /></div>
+            </div>
+            <div class="export-actions">
+              <button id="savePNG" class="primary" disabled>Save PNG</button>
+              <button id="saveSnapshot" disabled>Save Snapshot</button>
+              <button id="saveSnapshot" disabled>Save Snapshot</button>
+              <button id="exportSeq" disabled>Export Sequence</button>
+              <div class="export-meta-group">
+                <button id="saveIndex" disabled>Export IDs</button>
+                <button id="savePalette" disabled>Save Palette JSON</button>
+              </div>
+              <button id="cancelExport" class="danger hidden">Cancel</button>
+            </div>
+          </div>
+          <div id="exportStatus" class="small" style="margin-top: 8px;"></div>
+              <div class="prog" style="margin-top: 4px;"><div id="exportProgress" class="bar"></div></div>
+              <div id="sbQueueWindow" class="small" style="margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:6px; border:1px solid var(--border); border-radius:6px; background:#f8fafc; min-height:22px"></div>
+        </fieldset>
+      </aside>
+
+      <section id="stageSection">
+        <div id="stageWrap">
+          <canvas id="stage" width="1920" height="1080"></canvas>
+          <video id="vid" playsinline muted style="display:none"></video>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom panel with horizontal tabs (like main app) -->
+    <section id="sbBottom" style="border-top:1px solid var(--border); background:var(--panel);">
+      <div class="tab-list" role="tablist" style="display:flex; gap:6px; padding:4px 6px; border-bottom:1px solid var(--border)">
+        <button role="tab" aria-selected="true" aria-controls="sb-pane-sources" id="sb-btn-sources">Sources</button>
+        <button role="tab" aria-selected="false" aria-controls="sb-pane-process" id="sb-btn-process">Process</button>
+        <button role="tab" aria-selected="false" aria-controls="sb-pane-palettes" id="sb-btn-palettes">Palettes</button>
+        <button role="tab" aria-selected="false" aria-controls="sb-pane-export" id="sb-btn-export">Export</button>
+      </div>
+      <div class="tab-content" style="padding:6px; display:block">
+        <div id="sb-pane-sources" role="tabpanel" class="sb-pane active"></div>
+        <div id="sb-pane-calib" role="tabpanel" class="sb-pane" style="display:none"></div>
+        <div id="sb-pane-process" role="tabpanel" class="sb-pane" style="display:none"></div>
+        <div id="sb-pane-palettes" role="tabpanel" class="sb-pane" style="display:none"></div>
+        <div id="sb-pane-export" role="tabpanel" class="sb-pane" style="display:none"></div>
+      </div>
+    </section>
+
+    <script type="module" src="./main.js?v=20250912b"></script>
+    <script>
+      // Robust live-reload for Strobos during development
+      (function(){
+        var url = '/strobos/__livereload';
+        var es = null, timer = null;
+        var statusEl = document.getElementById('sseStatus');
+        function setStatus(txt, color){ if (statusEl) { statusEl.textContent = 'SSE: ' + txt; if (color) statusEl.style.color = color; } }
+        function connect() {
+          try {
+            if (es) { try { es.close(); } catch(e){} }
+            setStatus('connecting…', '#64748b');
+            es = new EventSource(url);
+            es.onopen = function(){ setStatus('connected', '#16a34a'); };
+            es.onmessage = function(ev){
+              var msg = (ev && ev.data || '').trim();
+              if (msg === 'reload') { location.reload(); }
+            };
+            es.onerror = function(){
+              // Retry same endpoint shortly
+              try { es.close(); } catch(e){}
+              clearTimeout(timer);
+              setStatus('retrying…', '#ea580c');
+              timer = setTimeout(connect, 1500);
+            };
+            window.addEventListener('beforeunload', function(){ try { es.close(); } catch(e){} });
+          } catch (e) {
+            // Retry with backoff
+            clearTimeout(timer);
+            setStatus('error, retrying…', '#dc2626');
+            timer = setTimeout(connect, 2000);
+          }
+        }
+        connect();
+      })();
+    </script>
+  </body>
+  </html>

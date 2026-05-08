@@ -1,0 +1,1951 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <meta name="api-base" content="/api/v1" />
+    <meta name="preview-base" content="/preview" />
+    <meta name="preview-prefix" content="20SCL" />
+    <meta name="preview-sizes" content="0320,0520,0800,1920" />
+    <meta name="preview-default-size" content="0800" />
+    <meta name="preview-thumb-size" content="0320" />
+    <title>Harvester Query Interface</title>
+    <style>
+      :root {
+        --bg: #f4f6fb;
+        --surface: #ffffff;
+        --surface-alt: #f9fafe;
+        --border: #ccd6e5;
+        --border-strong: #9ba7bd;
+        --accent: #1f5eff;
+        --accent-strong: #1844b5;
+        --accent-soft: rgba(31, 94, 255, 0.15);
+        --text: #16213c;
+        --text-soft: #475569;
+        --danger: #c53030;
+        --ok: #1f7a36;
+        --shadow: 0 14px 32px rgba(24, 68, 181, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      header.top-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.1rem clamp(1.25rem, 3vw, 2.25rem);
+        background: linear-gradient(135deg, #102446, #1f5eff);
+        color: #fff;
+        gap: 1rem;
+        box-shadow: var(--shadow);
+      }
+
+      header.top-bar h1 {
+        margin: 0;
+        font-size: clamp(1.4rem, 2vw, 2rem);
+        font-weight: 600;
+      }
+
+      header.top-bar p {
+        margin: 0;
+        color: rgba(255, 255, 255, 0.75);
+        font-size: 0.9rem;
+      }
+
+      header .metrics {
+        display: flex;
+        gap: 0.9rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .metric-block {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        min-width: 6rem;
+      }
+
+      .metric-label {
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0.75;
+      }
+
+      .metric-value {
+        font-size: 1.05rem;
+        font-weight: 600;
+      }
+
+      .status-pill {
+        padding: 0.35rem 0.85rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+      }
+
+      .status-pill.status-idle {
+        background: rgba(15, 118, 110, 0.18);
+      }
+
+      .status-pill.status-busy {
+        background: rgba(249, 115, 22, 0.2);
+      }
+
+      .status-pill.status-error {
+        background: rgba(229, 62, 62, 0.25);
+      }
+
+      main.app {
+        display: grid;
+        grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+        gap: 1.5rem;
+        padding: 1.75rem clamp(1.25rem, 3vw, 3rem) 2.5rem;
+        align-items: start;
+      }
+
+      @media (max-width: 1100px) {
+        main.app {
+          grid-template-columns: 1fr;
+        }
+
+        header.top-bar {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+
+      .card {
+        background: var(--surface);
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        padding: 1.5rem;
+      }
+
+      .context {
+        display: flex;
+        flex-direction: column;
+        gap: 1.2rem;
+        position: sticky;
+        top: 1.5rem;
+        max-height: calc(100vh - 5rem);
+        overflow-y: auto;
+      }
+
+      .context h2 {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+
+      .context-stat {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface-alt);
+      }
+
+      .context-stat span.label {
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-soft);
+      }
+
+      .context-stat span.value {
+        font-size: 1rem;
+        font-weight: 600;
+        white-space: normal;
+        word-break: break-word;
+      }
+
+      .context .filters {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .filter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: var(--accent-soft);
+        color: var(--accent-strong);
+        border-radius: 999px;
+        padding: 0.3rem 0.75rem;
+        font-size: 0.85rem;
+      }
+
+      .filter-chip button {
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+
+      .context .form-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+
+      .context .form-field select {
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        padding: 0.55rem 0.75rem;
+        font-size: 0.95rem;
+        color: var(--text);
+      }
+
+      .context .form-field label {
+        font-size: 0.75rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-soft);
+      }
+
+      .context-line {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface-alt);
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--text);
+      }
+
+      .context .status-block {
+        padding: 0.9rem 1rem;
+        border-radius: 12px;
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        min-height: 3.2rem;
+        font-size: 0.9rem;
+        color: var(--text-soft);
+      }
+
+      .workspace {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      form#query-form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+        margin: 0 0 1rem;
+      }
+
+      .filter-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0.55rem 0;
+        table-layout: fixed;
+        margin-bottom: 0.35rem;
+      }
+
+      .filter-table .filter-cell {
+        padding: 0;
+        border: none;
+        vertical-align: top;
+      }
+
+      .filter-table .filter-cell.filter-date {
+        width: 11%;
+      }
+
+      .filter-table .facet-cell {
+        width: auto;
+      }
+
+      .filter-table .field {
+        background: transparent;
+        border: none;
+        border-radius: 12px;
+        padding: 0.1rem 0.32rem 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.22rem;
+        min-width: 0;
+      }
+
+      .filter-table .field label {
+        font-size: 0.66rem;
+        letter-spacing: 0.055em;
+        padding: 0 0.24rem;
+      }
+
+      .filter-table .field.filter-date input {
+        width: 100%;
+        min-width: 0;
+        padding: 0.45rem 0.65rem;
+      }
+
+      .filter-table .facet-values {
+        padding: 0.82rem 0.48rem 0.44rem;
+        min-height: 5.2rem;
+        max-height: 5.6rem;
+        height: 100%;
+      }
+
+      .filter-table .facet-values.compact,
+      .filter-table .facet-values-mini {
+        max-height: 5.6rem;
+        padding-top: 0.82rem;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+
+      .field label {
+        font-size: 0.75rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-soft);
+      }
+
+      input[type="text"],
+      input[type="search"],
+      input[type="date"],
+      input[type="datetime-local"],
+      select,
+      textarea {
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        padding: 0.55rem 0.75rem;
+        font-size: 0.95rem;
+        color: var(--text);
+      }
+
+      input[type="date"] {
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+      }
+
+      input[type="date"]::-webkit-calendar-picker-indicator,
+      input[type="date"]::-webkit-inner-spin-button,
+      input[type="date"]::-webkit-clear-button {
+        display: none;
+      }
+
+      input[type="date"]::-ms-expand {
+        display: none;
+      }
+
+      select[multiple] {
+        min-height: 6rem;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: 2px solid rgba(31, 94, 255, 0.35);
+        border-color: var(--accent);
+      }
+
+      .query-controls {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.75rem;
+        align-items: center;
+        margin-top: 0.35rem;
+      }
+
+      .query-tab-group {
+        display: inline-flex;
+        gap: 0.6rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .query-controls-right {
+        display: inline-flex;
+        gap: 1rem;
+        align-items: flex-end;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+      }
+
+      .query-action-buttons {
+        display: inline-flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .render-card {
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--surface);
+        padding: 1.25rem 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+
+      .render-summary h3 {
+        margin: 0 0 0.35rem;
+        font-size: 1.1rem;
+      }
+
+      .render-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        align-items: flex-start;
+      }
+
+      .render-size-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        min-width: 14rem;
+      }
+
+      .render-fps-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        min-width: 8rem;
+      }
+
+      .render-fps-field input[type="number"] {
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        padding: 0.55rem 0.65rem;
+        font: inherit;
+        color: inherit;
+      }
+
+      .render-output-field,
+      .render-overlay-toggle-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        min-width: 12rem;
+      }
+
+      .render-overlay-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 0.75rem;
+        padding: 0.75rem;
+        border-radius: 12px;
+        border: 1px dashed var(--border);
+        background: var(--surface-alt);
+      }
+
+      .render-overlay-options[hidden] {
+        display: none;
+      }
+
+      .render-overlay-options label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-soft);
+      }
+
+      .render-overlay-options input[type="number"],
+      .render-overlay-options input[type="color"] {
+        width: 100%;
+      }
+
+      .render-overlay-options .checkbox {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-weight: 500;
+        text-transform: none;
+      }
+
+      .render-size-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+
+      .render-size-option {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.45rem 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface-alt);
+        cursor: pointer;
+        transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+      }
+
+      .render-size-option:hover {
+        border-color: var(--accent);
+      }
+
+      .render-size-option input[type="radio"] {
+        accent-color: var(--accent);
+        margin: 0;
+      }
+
+      .render-size-option span {
+        font-size: 0.9rem;
+        font-weight: 500;
+      }
+
+      .render-size-option[data-selected="true"] {
+        border-color: var(--accent-strong);
+        background: var(--accent-soft);
+        color: var(--accent-strong);
+      }
+
+      .render-stats-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .render-total {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        font-size: 0.95rem;
+      }
+
+      .render-total .label {
+        color: var(--text-soft);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-size: 0.7rem;
+      }
+
+      .render-total span:last-child {
+        font-weight: 600;
+        font-size: 1.1rem;
+      }
+
+      .render-stats-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+
+      .render-stats-table th,
+      .render-stats-table td {
+        padding: 0.45rem 0.6rem;
+        border: 1px solid var(--border);
+        text-align: left;
+      }
+
+      .render-stats-table tbody tr.is-selected {
+        background: rgba(59, 130, 246, 0.12);
+      }
+
+      .saved-layout {
+        display: grid;
+        gap: 1.25rem;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      }
+
+      .saved-form,
+      .saved-list {
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--surface);
+        padding: 1.25rem 1.35rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .saved-form h3,
+      .saved-list h3 {
+        margin: 0;
+        font-size: 1.05rem;
+      }
+
+      .saved-queries-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .saved-query-item {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 0.75rem 0.85rem;
+        background: var(--surface-alt);
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .saved-query-item header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+
+      .saved-query-item header h4 {
+        margin: 0;
+        font-size: 0.95rem;
+      }
+
+      .saved-query-actions {
+        display: inline-flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .saved-query-actions button {
+        font-size: 0.8rem;
+        padding: 0.35rem 0.6rem;
+      }
+
+      #save-query-status[data-mode="error"] {
+        color: #dc2626;
+      }
+
+      #save-query-status[data-mode="success"] {
+        color: #0f766e;
+      }
+
+      @media (max-width: 900px) {
+        .query-controls {
+          grid-template-columns: 1fr;
+          gap: 0.6rem;
+        }
+
+        .query-controls-right {
+          justify-content: space-between;
+        }
+      }
+
+      button {
+        font-family: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 12px;
+        border: none;
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+        transition: transform 120ms ease, box-shadow 180ms ease;
+      }
+
+      button.primary {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      button.primary:hover {
+        background: var(--accent-strong);
+        transform: translateY(-1px);
+        box-shadow: 0 8px 16px rgba(31, 94, 255, 0.28);
+      }
+
+      button.secondary {
+        background: rgba(15, 118, 110, 0.12);
+        color: #0f766e;
+      }
+
+      button.neutral {
+        background: rgba(15, 23, 42, 0.08);
+        color: var(--text);
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+      }
+
+      nav.tab-bar {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      .tab-toggle {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-soft);
+      }
+
+      .tab-toggle.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+
+      .tab-panels {
+        margin-top: 1.25rem;
+      }
+
+      .tab-panel {
+        display: none;
+      }
+
+      .tab-panel.active {
+        display: block;
+      }
+
+      .date-input {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .field-serial {
+        align-self: start;
+      }
+
+      .facet-values {
+        position: relative;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        padding: 1.25rem 0.6rem 0.55rem;
+        max-height: 7.5rem;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        font-size: 0.9rem;
+        flex: 1 1 auto;
+      }
+
+      .facet-values.compact {
+        max-height: 7rem;
+      }
+
+      .facet-values-mini {
+        max-height: 5.75rem;
+        padding-top: 1.1rem;
+      }
+
+      .facet-option {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        cursor: pointer;
+      }
+
+      .facet-option input[type="checkbox"] {
+        accent-color: var(--accent);
+      }
+
+      .facet-empty {
+        color: var(--text-soft);
+        font-size: 0.85rem;
+      }
+
+      .field.facet-disabled .facet-values {
+        opacity: 0.5;
+      }
+
+      .facet-clear-inline {
+        font-size: 0.75rem;
+        background: none;
+        border: none;
+        color: var(--accent-strong);
+        cursor: pointer;
+        padding: 0;
+        position: absolute;
+        top: 0.3rem;
+        right: 0.45rem;
+      }
+
+      .facet-clear-inline:hover {
+        text-decoration: underline;
+      }
+
+      .facet-clear-inline:disabled {
+        color: var(--text-soft);
+        cursor: default;
+        text-decoration: none;
+      }
+
+      .field-snug {
+        min-width: 0;
+      }
+
+      .dow-field {
+        min-width: 0;
+      }
+
+      .dow-field .facet-values {
+        max-height: 6.25rem;
+        min-height: 6rem;
+        overflow-y: auto;
+      }
+
+      .dow-field .facet-option {
+        cursor: pointer;
+        padding: 0;
+      }
+
+      .facet-hour,
+      .facet-minute,
+      .facet-weather,
+      .facet-temperature,
+      .facet-humidity,
+      .facet-light,
+      .facet-quantized-6,
+      .facet-quantized-4,
+      .facet-quantized-3 {
+        min-width: 0;
+      }
+
+      @media (max-width: 1200px) {
+        .filter-table {
+          border-spacing: 0.45rem 0;
+        }
+
+      }
+
+      @media (max-width: 900px) {
+        .filter-table {
+          border-spacing: 0.35rem 0;
+        }
+      }
+
+      #facet-weekday {
+        overflow-x: hidden;
+      }
+
+      .query-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .timeline-section {
+        display: grid;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        align-items: stretch;
+      }
+
+      .timeline-block {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        padding: 0.75rem 0.85rem 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .timeline-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.25rem;
+      }
+
+      .timeline-head h3 {
+        margin: 0;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      .timeline-block canvas {
+        width: 100%;
+        aspect-ratio: 4 / 1;
+        height: auto;
+        display: block;
+        flex: 1 1 auto;
+      }
+
+      .timeline-scroll {
+        overflow-x: auto;
+        padding-bottom: 0.5rem;
+      }
+
+      .timeline-modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1100;
+      }
+
+      .timeline-modal[hidden] {
+        display: none;
+      }
+
+      .timeline-modal-content {
+        position: relative;
+        background: var(--surface);
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        box-shadow: 0 16px 32px rgba(15, 23, 42, 0.28);
+        padding: 1.2rem 1.4rem 1.4rem;
+        width: min(900px, 92vw);
+        max-height: 90vh;
+        overflow: hidden;
+      }
+
+      .timeline-modal-content h3 {
+        margin: 0.5rem 0 0.75rem;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+
+      #light-timeline-full,
+      #daily-timeline-full {
+        display: block;
+      }
+
+      .result-thumb {
+        position: relative;
+        border-radius: 14px;
+        overflow: hidden;
+        background: var(--surface-alt);
+      }
+
+      .result-thumb img {
+        width: 100%;
+        display: block;
+      }
+
+      .result-weather {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 32px;
+        height: 32px;
+        background: rgba(15, 23, 42, 0.65);
+        border-radius: 999px;
+        padding: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+
+      .result-weather img {
+        width: 22px;
+        height: 22px;
+      }
+
+      .results-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+
+      .results-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .results-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 1rem;
+      }
+
+      .result-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--surface-alt);
+        padding: 0.75rem;
+        cursor: pointer;
+        transition: transform 120ms ease, box-shadow 180ms ease;
+      }
+
+      .result-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 22px rgba(15, 23, 42, 0.12);
+      }
+
+      .result-thumb img {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        border-radius: 12px;
+        background: #d8dfeb;
+      }
+
+      .result-meta {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0.25rem;
+        font-size: 0.8rem;
+        color: var(--text-soft);
+      }
+
+      .result-meta .weather-label {
+        font-style: italic;
+        opacity: 0.85;
+      }
+
+      .result-label {
+        font-weight: 600;
+        color: var(--text);
+        word-break: break-word;
+      }
+
+      .pagination {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-top: 1.25rem;
+        flex-wrap: wrap;
+      }
+
+      .pagination button {
+        padding: 0.45rem 1.05rem;
+      }
+
+      .pagination span {
+        font-size: 0.9rem;
+        color: var(--text-soft);
+      }
+
+      .page-jump {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.9rem;
+        color: var(--text-soft);
+      }
+
+      .page-jump input[type="number"] {
+        width: 4rem;
+        padding: 0.4rem 0.5rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        font: inherit;
+        color: inherit;
+      }
+
+      .preview-modal {
+        position: fixed;
+        inset: 0;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        padding: 3rem 1.5rem;
+        background: rgba(14, 23, 42, 0.72);
+        z-index: 40;
+      }
+
+      .preview-modal.active {
+        display: flex;
+      }
+
+      .loupe-overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        padding: clamp(1.5rem, 4vw, 3.5rem);
+        background: rgba(5, 11, 26, 0.82);
+        backdrop-filter: blur(2px);
+        z-index: 50;
+      }
+
+      .loupe-overlay[hidden] {
+        display: none;
+      }
+
+      .loupe-close {
+        align-self: flex-end;
+        border: none;
+        background: rgba(255, 255, 255, 0.12);
+        color: #fff;
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        font-size: 1.35rem;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 10px 24px rgba(5, 11, 26, 0.4);
+      }
+
+      .loupe-close:hover,
+      .loupe-close:focus-visible {
+        background: rgba(255, 255, 255, 0.25);
+        outline: none;
+      }
+
+      .loupe-stage {
+        position: relative;
+        width: min(95vw, 1920px);
+        height: min(90vh, 1080px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #050a1c;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        cursor: grab;
+        touch-action: none;
+      }
+
+      .loupe-stage.is-dragging {
+        cursor: grabbing;
+      }
+
+      .loupe-stage img {
+        max-width: none;
+        max-height: none;
+        transform-origin: center;
+        will-change: transform;
+        transition: transform 0.08s linear;
+        user-select: none;
+        pointer-events: none;
+      }
+
+      .loupe-hint {
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 0.85rem;
+        text-align: center;
+        margin: 0;
+      }
+
+      .modal-content {
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 1.5rem;
+        width: min(1280px, 100%);
+        max-height: 100%;
+        overflow-y: auto;
+        box-shadow: 0 18px 34px rgba(14, 23, 42, 0.35);
+        position: relative;
+      }
+
+      .modal-close {
+        position: absolute;
+        top: 0.85rem;
+        right: 0.85rem;
+        border: none;
+        background: rgba(15, 23, 42, 0.08);
+        color: var(--text);
+        border-radius: 999px;
+        width: 32px;
+        height: 32px;
+        cursor: pointer;
+        font-size: 1rem;
+      }
+
+      .preview-image-wrap {
+        position: relative;
+        margin-top: 1.2rem;
+      }
+
+      .preview-img {
+        width: 100%;
+        border-radius: 16px;
+        background: #d6deed;
+        object-fit: contain;
+        max-height: 420px;
+      }
+
+      .preview-info {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        gap: 1.2rem;
+        margin-top: 1.1rem;
+        align-items: start;
+      }
+
+      @media (max-width: 1100px) {
+        .preview-info {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .preview-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 0.4rem 1rem;
+      }
+
+      .detail-item {
+        display: flex;
+        align-items: baseline;
+        gap: 0.35rem;
+        padding: 0.2rem 0;
+      }
+
+      .detail-item span.label {
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-soft);
+        white-space: nowrap;
+      }
+
+      .detail-item span.value {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--text);
+        word-break: break-word;
+      }
+
+      .histograms {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+      }
+
+      .hist-panel {
+        background: var(--surface-alt);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 0.6rem 0.75rem;
+      }
+
+      .hist-panel h3 {
+        margin: 0 0 0.35rem;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-soft);
+      }
+
+      .hist-panel canvas {
+        width: 100%;
+        height: 110px;
+        border-radius: 10px;
+        background: #edf2ff;
+      }
+
+      .preview-image-wrap .preview-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(15, 23, 42, 0.55);
+        color: #fff;
+        border: none;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 1.25rem;
+        transition: background 0.2s ease;
+        z-index: 2;
+      }
+
+      .preview-image-wrap .preview-nav.prev {
+        left: 0.75rem;
+      }
+
+      .preview-image-wrap .preview-nav.next {
+        right: 0.75rem;
+      }
+
+      .preview-nav:hover {
+        background: rgba(15, 23, 42, 0.8);
+      }
+
+      .preview-nav:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      .preview-loupe {
+        position: absolute;
+        bottom: 0.75rem;
+        right: 0.75rem;
+        border: none;
+        background: rgba(15, 23, 42, 0.65);
+        color: #fff;
+        border-radius: 999px;
+        padding: 0.32rem 0.6rem;
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        cursor: pointer;
+        font-size: 0.85rem;
+        transition: background 0.2s ease;
+      }
+
+      .preview-loupe:hover {
+        background: rgba(15, 23, 42, 0.85);
+      }
+
+      .preview-loupe span {
+        font-size: 0.78rem;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 2rem;
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.02);
+        color: var(--text-soft);
+      }
+
+      .render-layout {
+        display: grid;
+        grid-template-columns: minmax(320px, 1fr) minmax(280px, 360px);
+        gap: 1.5rem;
+      }
+
+      @media (max-width: 1100px) {
+        .render-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .encoder-lite-card {
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: var(--surface);
+        padding: 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.1rem;
+        box-shadow: var(--shadow);
+      }
+
+      .encoder-lite-header h3 {
+        margin: 0 0 0.35rem;
+        font-size: 1.1rem;
+      }
+
+      .encoder-lite-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem 1rem;
+      }
+
+      @media (max-width: 720px) {
+        .encoder-lite-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .encoder-lite-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+
+      .encoder-lite-field[data-span="full"] {
+        grid-column: 1 / -1;
+      }
+
+      .encoder-lite-field label {
+        font-size: 0.85rem;
+        color: var(--text-soft);
+      }
+
+      .encoder-lite-field input,
+      .encoder-lite-field select {
+        width: 100%;
+        font: inherit;
+        padding: 0.55rem 0.65rem;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+      }
+
+      .encoder-lite-field.is-disabled {
+        opacity: 0.55;
+      }
+
+      .encoder-lite-field.is-disabled input,
+      .encoder-lite-field.is-disabled select {
+        pointer-events: none;
+      }
+
+      .encoder-lite-hint {
+        font-size: 0.75rem;
+        color: var(--text-soft);
+      }
+
+      .encoder-lite-preview {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+
+      .encoder-lite-preview code {
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 12px;
+        padding: 0.85rem 1rem;
+        font-family: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        word-break: break-word;
+      }
+
+      .encoder-lite-actions {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .encoder-lite-copy {
+        border-radius: 999px;
+        padding: 0.5rem 0.9rem;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--accent-strong);
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+
+      .encoder-lite-copy:hover {
+        background: var(--accent-soft);
+      }
+
+      .encoder-lite-copy.is-success {
+        background: rgba(31, 94, 255, 0.18);
+        color: var(--accent-strong);
+      }
+
+      .encoder-lite-details {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 0.75rem 1rem;
+        background: var(--surface-alt);
+      }
+
+      .encoder-lite-details summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+
+      .encoder-lite-details p {
+        margin: 0.6rem 0 0;
+        font-size: 0.85rem;
+        color: var(--text-soft);
+      }
+
+      .text-muted {
+        color: var(--text-soft);
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top-bar">
+      <div>
+        <h1>Harvester Query Interface</h1>
+        <p>Search, filter, and explore SOHDO projects.</p>
+      </div>
+      <div class="metrics">
+        <div class="metric-block">
+          <span class="metric-label">Project</span>
+          <span class="metric-value" id="context-project">None</span>
+        </div>
+        <div class="metric-block">
+          <span class="metric-label">Images</span>
+          <span class="metric-value" id="context-count">—</span>
+        </div>
+        <span class="status-pill status-idle" id="app-status">Idle</span>
+      </div>
+    </header>
+    <main class="app">
+      <aside class="context card" aria-label="Project context">
+        <h2>Project Context</h2>
+        <div class="form-field">
+          <label for="project-select">Project</label>
+          <select id="project-select" name="project">
+            <option value="" disabled selected>Select project…</option>
+          </select>
+        </div>
+        <div class="context-stat">
+          <span class="label">Matching Results</span>
+          <span class="value" id="context-matches">—</span>
+        </div>
+        <div class="form-field">
+          <label for="facet-serial">Camera</label>
+          <div class="facet-values compact" id="facet-serial" data-facet-list="serial_number"></div>
+        </div>
+        <div class="context-line" id="context-equipment">Camera: — • Lens: —</div>
+        <div class="context-stat">
+          <span class="label">Capture Window</span>
+          <span class="value">
+            <span id="context-earliest">—</span> → <span id="context-latest">—</span>
+          </span>
+        </div>
+        <div class="filters">
+          <h2>Active Filters</h2>
+          <div id="active-filters" aria-live="polite"></div>
+        </div>
+        <div class="status-block" id="context-status">
+          Ready when you are — choose a project to begin.
+        </div>
+      </aside>
+      <section class="workspace">
+        <section class="card query-card">
+          <form id="query-form">
+            <table class="filter-table" role="presentation">
+              <tr class="filter-row filter-row-top">
+                <td class="filter-cell filter-date">
+                  <div class="field field-snug filter-date">
+                    <label for="date-from">Start</label>
+                    <input id="date-from" name="date_from" type="date" class="date-input" />
+                  </div>
+                </td>
+                <td class="filter-cell facet-cell facet-dow" rowspan="2">
+                  <div class="field field-snug dow-field">
+                    <label for="facet-weekday">DOW</label>
+                    <div
+                      class="facet-values compact facet-values-mini"
+                      id="facet-weekday"
+                      data-facet-list="capture_weekday"
+                    ></div>
+                  </div>
+                </td>
+                <td class="filter-cell facet-cell facet-hour" rowspan="2">
+                  <div class="field field-snug facet-hour">
+                    <label for="facet-hour">HH</label>
+                    <div
+                      class="facet-values compact facet-values-mini"
+                      id="facet-hour"
+                      data-facet-list="capture_hour"
+                    ></div>
+                  </div>
+                </td>
+                <td class="filter-cell facet-cell facet-minute" rowspan="2">
+                  <div class="field field-snug facet-minute">
+                    <label for="facet-minute">MM</label>
+                    <div
+                      class="facet-values compact facet-values-mini"
+                      id="facet-minute"
+                      data-facet-list="capture_minute"
+                    ></div>
+                  </div>
+                </td>
+                <td class="filter-cell facet-cell facet-weather" rowspan="2">
+                  <div class="field field-snug facet-weather">
+                    <label for="facet-weather">Weather</label>
+                    <div
+                      class="facet-values compact facet-values-mini"
+                      id="facet-weather"
+                      data-facet-list="weather_code"
+                    ></div>
+                  </div>
+                </td>
+                <td class="filter-cell facet-cell facet-temperature" rowspan="2">
+                  <div class="field field-snug facet-temperature">
+                    <label for="facet-temperature">Temp (°C)</label>
+                    <div
+                      class="facet-values compact facet-values-mini"
+                      id="facet-temperature"
+                      data-facet-list="temperature"
+                    ></div>
+                  </div>
+                </td>
+                <td class="filter-cell facet-cell facet-humidity" rowspan="2">
+                  <div class="field field-snug facet-humidity">
+                    <label for="facet-humidity">Hum (%)</label>
+                    <div
+                      class="facet-values compact facet-values-mini"
+                      id="facet-humidity"
+                      data-facet-list="humidity"
+                    ></div>
+                  </div>
+                </td>
+                <td class="filter-cell facet-cell facet-light" rowspan="2">
+                  <div class="field field-snug facet-light">
+                    <label for="facet-light">LV (EV)</label>
+                    <div
+                      class="facet-values compact facet-values-mini"
+                      id="facet-light"
+                      data-facet-list="light_value"
+                    ></div>
+                  </div>
+                </td>
+                <td class="filter-cell facet-cell facet-quantized-6" rowspan="2">
+                  <div class="field field-snug facet-quantized-6">
+                    <label for="facet-quantized-6bit">Qntz 6b</label>
+                    <div
+                      class="facet-values compact facet-values-mini"
+                      id="facet-quantized-6bit"
+                      data-facet-list="quantized_6bit"
+                    ></div>
+                  </div>
+                </td>
+                <td class="filter-cell facet-cell facet-quantized-4" rowspan="2">
+                  <div class="field field-snug facet-quantized-4">
+                    <label for="facet-quantized-4bit">Qntz 4b</label>
+                    <div
+                      class="facet-values compact facet-values-mini"
+                      id="facet-quantized-4bit"
+                      data-facet-list="quantized_4bit"
+                    ></div>
+                  </div>
+                </td>
+                <td class="filter-cell facet-cell facet-quantized-3" rowspan="2">
+                  <div class="field field-snug facet-quantized-3">
+                    <label for="facet-quantized-3bit">Qntz 3b</label>
+                    <div
+                      class="facet-values compact facet-values-mini"
+                      id="facet-quantized-3bit"
+                      data-facet-list="quantized_3bit"
+                    ></div>
+                  </div>
+                </td>
+              </tr>
+              <tr class="filter-row filter-row-bottom">
+                <td class="filter-cell filter-date">
+                  <div class="field field-snug filter-date filter-date-end">
+                    <label for="date-to">End</label>
+                    <input id="date-to" name="date_to" type="date" class="date-input" />
+                  </div>
+                </td>
+              </tr>
+            </table>
+            <div class="query-controls">
+              <nav class="query-tab-group" role="tablist">
+                <button class="tab-toggle active" data-target="tab-results" role="tab" aria-controls="tab-results">
+                  Results
+                </button>
+                <button class="tab-toggle" data-target="tab-analysis" role="tab" aria-controls="tab-analysis">
+                  Analysis
+                </button>
+                <button class="tab-toggle" data-target="tab-render" role="tab" aria-controls="tab-render">
+                  Render &amp; Encode
+                </button>
+                <button class="tab-toggle" data-target="tab-saved" role="tab" aria-controls="tab-saved">
+                  Saved
+                </button>
+              </nav>
+              <div class="query-controls-right">
+                <div class="query-action-buttons">
+                  <button id="run-query" class="primary" type="submit">Run</button>
+                  <button id="reset-filters" class="neutral" type="button">Reset</button>
+                  <button id="nuke-cache" class="secondary" type="button">Nuke Cache</button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+        <div class="card tab-panels">
+          <section class="tab-panel active" id="tab-results" role="tabpanel">
+            <div class="results-head">
+              <div>
+                <div id="results-summary">No results yet.</div>
+                <div id="results-meta" class="text-muted"></div>
+              </div>
+              <div class="results-actions">
+                <button id="download-csv" class="neutral" type="button">Export CSV</button>
+                <button id="download-excel" class="neutral" type="button">Export Excel</button>
+              </div>
+            </div>
+            <div id="results-grid" class="results-grid" role="list"></div>
+            <div id="results-empty" class="empty-state" hidden>
+              No images match the current filters.
+            </div>
+            <div class="pagination">
+              <button id="first-page" class="neutral" type="button" disabled>First</button>
+              <button id="prev-page" class="neutral" type="button" disabled>Previous</button>
+              <span id="page-indicator">Page 1</span>
+              <div class="page-jump">
+                <span>Go to</span>
+                <input id="page-jump" type="number" min="1" value="1" />
+                <button id="page-jump-go" class="neutral" type="button">Go</button>
+              </div>
+              <button id="next-page" class="neutral" type="button" disabled>Next</button>
+              <button id="last-page" class="neutral" type="button" disabled>Last</button>
+            </div>
+          </section>
+          <section class="tab-panel" id="tab-analysis" role="tabpanel">
+            <div class="timeline-section">
+              <div class="timeline-block">
+                <div class="timeline-head">
+                  <h3>Light Value Timeline</h3>
+                  <button id="full-light-timeline" class="neutral" type="button" disabled>Full Plot</button>
+                </div>
+                <canvas id="light-timeline" height="120"></canvas>
+              </div>
+              <div class="timeline-block">
+                <div class="timeline-head">
+                  <h3>Daily Density</h3>
+                </div>
+                <canvas id="daily-timeline" height="100"></canvas>
+              </div>
+            </div>
+            <div class="empty-state">
+              Select an image from the Results tab to inspect histogram data.
+            </div>
+          </section>
+                              <section class="tab-panel" id="tab-render" role="tabpanel">
+            <div class="render-layout">
+              <div class="render-card">
+                <div class="render-summary">
+                  <h3>Preview Rendering</h3>
+                  <p class="text-muted">
+                    Generate an MPEG from 20SCL previews that match the current filters.
+                  </p>
+                </div>
+                <div class="render-options">
+                  <div class="field render-size-field">
+                    <label for="render-size-group">Preview Size</label>
+                    <div
+                      id="render-size-group"
+                      class="render-size-options"
+                      role="radiogroup"
+                      aria-label="Preview size"
+                    ></div>
+                  </div>
+                  <div class="field render-fps-field">
+                    <label for="render-fps">Playback FPS</label>
+                    <input id="render-fps" type="number" min="1" max="120" step="1" value="12" />
+                  </div>
+                  <div class="field render-output-field">
+                    <label for="render-output-mode">Output</label>
+                    <select id="render-output-mode">
+                      <option value="mpg">MPG (video)</option>
+                      <option value="image_sequence">Image sequence (ZIP)</option>
+                      <option value="both">MPG + sequence (ZIP)</option>
+                    </select>
+                  </div>
+                  <div class="field render-overlay-toggle-field">
+                    <label class="checkbox">
+                      <input id="render-overlay-toggle" type="checkbox" />
+                      <span>Include overlay text</span>
+                    </label>
+                    <div id="render-overlay-options" class="render-overlay-options" hidden>
+                      <div>
+                        <label for="render-overlay-font">Font size</label>
+                        <input id="render-overlay-font" type="number" min="10" max="96" step="1" value="20" />
+                      </div>
+                      <div>
+                        <label for="render-overlay-text-color">Text color</label>
+                        <input id="render-overlay-text-color" type="color" value="#ffffff" />
+                      </div>
+                      <div>
+                        <label for="render-overlay-bg-color">Background color</label>
+                        <input id="render-overlay-bg-color" type="color" value="#000000" />
+                      </div>
+                      <label class="checkbox">
+                        <input id="render-overlay-transparent" type="checkbox" checked />
+                        <span>Transparent background</span>
+                      </label>
+                    </div>
+                  </div>
+                  <button id="render-video" class="primary" type="button" disabled>Render MPG</button>
+                </div>
+                <div class="render-stats-panel">
+                  <div class="render-total">
+                    <span class="label">Frames selected</span>
+                    <span id="render-total-frames">—</span>
+                  </div>
+                  <div id="render-stats-message" class="text-muted"></div>
+                  <table id="render-stats-table" class="render-stats-table" aria-live="polite">
+                    <thead>
+                      <tr>
+                        <th scope="col">Size</th>
+                        <th scope="col">Available</th>
+                        <th scope="col">Missing</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="encoder-lite-card">
+                <div class="encoder-lite-header">
+                  <h3>Encoding Basics</h3>
+                  <p class="text-muted">
+                    Start from these presets to polish the rendered MPEG before uploading or sharing.
+                  </p>
+                </div>
+                <div class="encoder-lite-grid">
+                  <div class="encoder-lite-field" data-span="full">
+                    <label for="encoder-lite-input">Rendered input</label>
+                    <input id="encoder-lite-input" type="text" value="rendered.mpg" autocomplete="off" />
+                  </div>
+                  <div class="encoder-lite-field">
+                    <label for="encoder-lite-codec">Video codec</label>
+                    <select id="encoder-lite-codec">
+                      <option value="libx264">H.264 (libx264)</option>
+                      <option value="libx265">H.265 / HEVC (libx265)</option>
+                      <option value="libvpx-vp9">VP9 (libvpx-vp9)</option>
+                      <option value="libaom-av1">AV1 (libaom-av1)</option>
+                      <option value="copy">Copy stream (no re-encode)</option>
+                    </select>
+                  </div>
+                  <div class="encoder-lite-field">
+                    <label for="encoder-lite-preset">Preset</label>
+                    <select id="encoder-lite-preset">
+                      <option value="veryfast">veryfast</option>
+                      <option value="fast">fast</option>
+                      <option value="medium">medium</option>
+                      <option value="slow">slow</option>
+                      <option value="slower">slower</option>
+                    </select>
+                  </div>
+                  <div class="encoder-lite-field">
+                    <label for="encoder-lite-crf">Quality (CRF)</label>
+                    <input id="encoder-lite-crf" type="number" min="0" max="51" step="1" value="22" />
+                    <span class="encoder-lite-hint">18–24 for reviews, 24–28 for smaller files.</span>
+                  </div>
+                  <div class="encoder-lite-field">
+                    <label for="encoder-lite-audio">Audio codec</label>
+                    <select id="encoder-lite-audio">
+                      <option value="aac">AAC (stereo)</option>
+                      <option value="libopus">Opus</option>
+                      <option value="copy">Copy original</option>
+                    </select>
+                  </div>
+                  <div class="encoder-lite-field" data-span="full">
+                    <label for="encoder-lite-output">Output file</label>
+                    <input id="encoder-lite-output" type="text" value="output.mp4" autocomplete="off" />
+                  </div>
+                </div>
+                <div class="encoder-lite-preview">
+                  <span class="text-muted">Command preview</span>
+                  <code id="encoder-lite-command">ffmpeg -i rendered.mpg -c:v libx264 -preset fast -crf 22 -c:a aac output.mp4</code>
+                  <div class="encoder-lite-actions">
+                    <button id="encoder-lite-copy" type="button" class="neutral encoder-lite-copy">Copy command</button>
+                  </div>
+                </div>
+                <details class="encoder-lite-details">
+                  <summary>Need more control?</summary>
+                  <p>
+                    Advanced presets and flag reference live in <code>harvester/video_encoder.md</code>. Copy the command above and
+                    append additional options when you need hardware acceleration or multi-pass workflows.
+                  </p>
+                </details>
+              </div>
+            </div>
+          </section>
+<section class="tab-panel" id="tab-saved" role="tabpanel">
+            <div class="saved-layout">
+              <div class="saved-form">
+                <h3>Save Current Query</h3>
+                <div class="field">
+                  <label for="save-query-name">Name</label>
+                  <input id="save-query-name" type="text" placeholder="My filter set" maxlength="120" />
+                </div>
+                <div class="field">
+                  <label for="save-query-description">Description</label>
+                  <textarea id="save-query-description" rows="3" placeholder="Optional notes"></textarea>
+                </div>
+                <button id="save-query" class="primary" type="button">Save Query</button>
+                <div id="save-query-status" class="text-muted"></div>
+                              </div>
+              <div class="saved-list">
+                <h3>Saved Queries</h3>
+                <div id="saved-queries-list" class="saved-queries-list" aria-live="polite"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+    <div class="timeline-modal" id="timeline-modal" hidden>
+      <div class="timeline-modal-content">
+        <button class="modal-close" id="timeline-close" aria-label="Close timeline">×</button>
+        <h3>Light Value Timeline (Full)</h3>
+        <div class="timeline-scroll" id="timeline-scroll-light">
+          <canvas id="light-timeline-full" height="100"></canvas>
+        </div>
+        <h3>Daily Density (Full)</h3>
+        <div class="timeline-scroll" id="timeline-scroll-daily">
+          <canvas id="daily-timeline-full" height="80"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="preview-modal" id="preview-modal" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="modal-content">
+        <button class="modal-close" id="preview-close" aria-label="Close preview">×</button>
+        <div class="preview-image-wrap">
+          <button class="preview-nav prev" id="preview-prev" aria-label="Previous image">‹</button>
+          <button class="preview-nav next" id="preview-next" aria-label="Next image">›</button>
+          <img id="preview-image" class="preview-img" alt="Image preview" />
+          <button class="preview-loupe" id="preview-loupe" type="button" aria-label="Open zoom view" hidden>
+            🔍<span>Zoom</span>
+          </button>
+        </div>
+        <div class="preview-info">
+          <div class="preview-details" id="preview-details"></div>
+          <div class="histograms">
+          <div class="hist-panel">
+            <h3>RGB Histogram</h3>
+            <canvas id="histogram-rgb" width="320" height="140"></canvas>
+            <div id="histogram-rgb-status" class="text-muted"></div>
+          </div>
+          <div class="hist-panel">
+            <h3>Grayscale</h3>
+            <canvas id="histogram-gray" width="320" height="140"></canvas>
+            <div id="histogram-gray-status" class="text-muted"></div>
+          </div>
+          <div class="hist-panel">
+            <h3>Binned</h3>
+            <canvas id="histogram-binned" width="320" height="140"></canvas>
+            <div id="histogram-binned-status" class="text-muted"></div>
+          </div>
+          </div>
+        </div>
+      </div>
+      <div class="loupe-overlay" id="loupe-overlay" role="dialog" aria-modal="true" aria-hidden="true" tabindex="-1" hidden>
+        <button class="loupe-close" id="loupe-close" type="button" aria-label="Close zoom">×</button>
+        <div class="loupe-stage" id="loupe-stage">
+          <img id="loupe-image" alt="Zoomed image" />
+        </div>
+        <p class="loupe-hint">Scroll to zoom, drag to pan. Press Esc to close.</p>
+      </div>
+    </div>
+    <script type="module" src="/assets/app.js"></script>
+  </body>
+</html>

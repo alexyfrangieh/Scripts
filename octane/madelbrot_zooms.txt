@@ -1,0 +1,30 @@
+
+
+1) Seahorse Valley (canonical classic)
+
+Between the main cardioid and the big left bulb; seahorses vs. double spirals.
+
+CX=-0.74548  CY=0.11669  SPAN=0.0128  ./mandel_color.sh
+
+2) Double-Spiral Ridge (super clean twin spirals)
+CX=-0.745067  CY=0.118346  SPAN=0.0007  ./mandel_color.sh
+
+3) Deep Spiral “Tail” (shepherd’s crook)
+CX=-0.7445366  CY=0.1217208  SPAN=0.0005  ./mandel_color.sh
+
+4) Elephant Valley (right side of the cardioid)
+CX=0.30  CY=0.00  SPAN=0.10  ./mandel_color.sh
+
+5) Feigenbaum / Myrberg Point (period-doubling limit on real axis)
+CX=-1.401155  CY=0.0  SPAN=0.06  ./mandel_color.sh
+
+6) Basilica (period-2 bulb)
+CX=-1.0  CY=0.0  SPAN=0.4  ./mandel_color.sh
+
+7) Douady Rabbit neighborhood (period-3 region)
+CX=-0.1225  CY=0.7448  SPAN=0.12  ./mandel_color.sh
+
+8) “Triple-Spiral Valley” zones
+
+Explore just off the Seahorse/Double-Spiral region. Start from #2 or #3 and pan slightly to find triple-arm spirals.
+(No single “magic” center—wander a bit and you’ll hit them quickly.)

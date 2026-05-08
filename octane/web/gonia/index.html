@@ -1,0 +1,245 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gonia – Generators</title>
+    <style>
+      :root { --bg:#f5f7fb; --panel:#fff; --text:#0f172a; --muted:#475569; --accent:#0ea5a5; --btn:#e2e8f0; --border:#cbd5e1; }
+      *{ box-sizing:border-box }
+      html,body{ height:100% }
+      body{ margin:0; background:var(--bg); color:var(--text); font:12px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; display:grid; grid-template-rows:auto 1fr auto }
+      header{ padding:6px 8px; border-bottom:1px solid var(--border); background:var(--panel); display:flex; align-items:center; gap:8px }
+      header h1{ font-size:14px; margin:0; font-weight:600 }
+      header .sp{ flex:1 }
+      header select, header input{ padding:5px 8px; border-radius:6px; border:1px solid var(--border); background:#f8fafc; color:var(--text) }
+      main{ display:grid; grid-template-columns:320px 1fr 340px; gap:8px; padding:8px; min-height:0 }
+      section{ background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px; min-height:120px; overflow:hidden }
+      h1{ font-size:14px }
+      h2{ font-size:12px; margin:0 0 8px 0; color:var(--muted) }
+      canvas{ width:100%; height:auto; background:#000; image-rendering:crisp-edges }
+      .muted{ color:var(--muted); font-size:12px }
+      label{ display:block; font-size:11px; margin:6px 0 2px; color:var(--muted) }
+      input,select{ width:100%; padding:6px 8px; background:#f8fafc; color:var(--text); border:1px solid var(--border); border-radius:6px }
+      .row{ display:flex; gap:8px }
+      .row>div{ flex:1 }
+      button{ padding:6px 10px; background:var(--btn); color:var(--text); border:1px solid var(--border); border-radius:6px; cursor:pointer }
+      button.primary{ background:#14b8a6; color:#fff; border-color:#0ea5a5 }
+      button:disabled{ opacity:.6; cursor:default }
+      footer{ border-top:1px solid var(--border); background:var(--panel); height:34px; display:flex; align-items:center; gap:6px; padding:0 8px }
+      .tab{ padding:6px 10px; border:1px solid var(--border); border-radius:8px; background:#f1f5f9; cursor:pointer }
+      .tab.active{ background:#e2e8f0 }
+      .controls{ display:flex; gap:6px; align-items:center }
+      .fade{ transition:opacity 120ms ease }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Gonia • Generators (Mandelbrot)</h1>
+      <div class="sp"></div>
+      <label class="muted" for="format">Format</label>
+      <select id="format"></select>
+      <span class="muted">W</span><input id="w" type="number" value="1920" style="width:90px" />
+      <span class="muted">H</span><input id="h" type="number" value="1080" style="width:90px" />
+      <span class="muted">Font</span>
+      <select id="fontHdr" title="Select font (from Glyphs library)" style="min-width:220px"></select>
+      <span class="muted">cW</span><input id="cellW_hdr" type="number" value="8" style="width:70px" />
+      <span class="muted">cH</span><input id="cellH_hdr" type="number" value="16" style="width:70px" />
+      <button id="pvToggle" title="Toggle live preview on/off">Preview: On</button>
+    </header>
+    <main>
+      <section>
+        <h2>Master</h2>
+        <div class="row">
+          <div>
+            <label>Cell W</label>
+            <input id="cellW" type="number" value="8" />
+          </div>
+          <div>
+            <label>Cell H</label>
+            <input id="cellH" type="number" value="16" />
+          </div>
+        </div>
+        <div class="row" title="When on, cW/cH mirror the Glyphs app saved scale and font metrics.">
+          <div>
+            <label><input id="syncCell" type="checkbox" checked /> Sync cW/cH from Glyphs</label>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>FG</label>
+            <input id="fg" type="color" value="#00ff00" />
+          </div>
+          <div>
+            <label>BG</label>
+            <input id="bg" type="color" value="#000000" />
+          </div>
+        </div>
+        <!-- Moved Palette controls from center tab into always-visible left pane -->
+        <div class="row" style="margin-top:6px">
+          <div>
+            <label>Palette</label>
+            <select id="palette2" title="Color mapping for escape iterations">
+              <option>rainbow</option>
+              <option>gray</option>
+              <option>fire</option>
+            </select>
+          </div>
+          <div>
+            <label>Hue Shift</label>
+            <input id="hueShift2" type="number" value="0" title="Rotate palette across frames (0..4095 typical)" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <div>
+            <label>Built Palette</label>
+            <select id="paletteBuilt" title="Built palettes from Strobos"></select>
+          </div>
+          <div style="align-self:flex-end; display:flex; gap:8px; align-items:center">
+            <button id="loadPalettes" title="Load palette library">Load Palettes</button>
+            <label class="muted" style="display:flex; gap:6px; align-items:center"><input id="useLab" type="checkbox" checked /> Use LAB</label>
+          </div>
+        </div>
+        <div id="paletteSwatches" style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px"></div>
+      </section>
+      <!-- Center: Preview with tabbed pane -->
+      <section>
+        <h2>Preview</h2>
+        <div class="controls" style="margin-bottom:6px">
+          <button id="prev" title="Step one frame backward (←)">◀︎</button>
+          <button id="play" title="Play/Pause (Space)">Play</button>
+          <button id="restart" title="Restart playback at frame 0 without resetting settings">Restart</button>
+          <button id="next" title="Step one frame forward (→)">▶︎</button>
+          <button id="force" title="Re-render current frame">Force Refresh</button>
+          <button id="savePng" title="Save current frame as PNG (server)">Save PNG</button>
+          <button id="checkHorizon" title="Predict when center will fall into black">Check Horizon</button>
+          <label class="muted" style="display:flex; gap:6px; align-items:center"><input id="showAxes" type="checkbox" /> Axes</label>
+          <span class="muted" id="pvStatus">Frame 0</span>
+          <span class="muted" id="horizonStatus" style="margin-left:8px"></span>
+        </div>
+        <canvas id="preview" class="fade" width="1920" height="1080"></canvas>
+        <div class="muted">Click the preview to advance. Uses server single-frame renderer.</div>
+
+        <!-- Lower tabbed pane -->
+        <div style="margin-top:8px">
+          <div class="hstack" role="tablist">
+            <button class="tab active" id="tab-palette" role="tab" aria-controls="pane-palette" aria-selected="true">Palette</button>
+            <button class="tab" id="tab-export" role="tab" aria-controls="pane-export" aria-selected="false">Export</button>
+            <button class="tab" id="tab-queue" role="tab" aria-controls="pane-queue" aria-selected="false">Queue</button>
+          </div>
+          <div id="pane-palette" class="stack" style="margin-top:8px">
+            <div class="muted">Palette controls moved to the left pane.</div>
+          </div>
+          <div id="pane-export" class="stack" style="display:none; margin-top:8px">
+            <div class="row"><div><label>From</label><input id="from2" type="number" value="1"/></div><div><label>To</label><input id="to2" type="number" value="120"/></div></div>
+            <div class="row"><div><label>Subdir</label><input id="subdir2" type="text" value="gonia/project/run001"/></div></div>
+            <div class="row"><div><label>Prefix</label><input id="prefix2" type="text" value="frame"/></div><div><label>Pad</label><input id="pad2" type="number" value="6"/></div><div><label>Workers</label><input id="workers2" type="number" value="15" min="1" max="16"/></div></div>
+            <div class="hstack">
+              <button id="start2" class="primary">Start Export</button>
+              <button id="cancel2" disabled>Cancel</button>
+              <span class="muted" id="status2">Idle</span>
+            </div>
+          </div>
+          <div id="pane-queue" style="display:none; margin-top:8px">
+            <div id="export-queue-window" class="muted">No active jobs</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Mandelbrot params -->
+      <section>
+        <h2>Mandelbrot</h2>
+        <div class="row">
+          <div>
+            <label>Preset</label>
+            <select id="preset"></select>
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button id="resetView" title="Reset to wide, zoomed-out view and start at frame 0" style="white-space:nowrap;">Reset View</button>
+          </div>
+        </div>
+        <div class="row">
+          <div><label>CX</label><input id="cx" type="number" step="any" value="-0.743643887037151" title="Center X (real) coordinate of the viewport"/></div>
+          <div><label>CY</label><input id="cy" type="number" step="any" value="0.13182590420533" title="Center Y (imaginary) coordinate of the viewport"/></div>
+        </div>
+        <div class="row">
+          <div>
+            <label>ASCII Pattern</label>
+            <select id="asciiPattern" title="Character ramp used in ASCII mode (light → dark)">
+              <option value="classic">.:-=+*#%@</option>
+              <option value="blocks">░▒▓█</option>
+              <option value="bars">▁▂▃▄▅▆▇█</option>
+              <option value="dots"> .oO@</option>
+              <option value="dense"> .,:;i1tfLCG08@</option>
+              <option value="inverse">@%#*+=-:. </option>
+            </select>
+          </div>
+          <div>
+            <label>ASCII Levels</label>
+            <input id="asciiLevels" type="number" min="0" value="0" title="Number of darkness steps to quantize (0 = auto)" />
+          </div>
+        </div>
+        <div class="row">
+          <div><label>Span</label><input id="span" type="number" step="any" value="2.5" title="Width of the complex-plane window (higher = more zoomed out)"/></div>
+          <div><label>Max Iter</label><input id="maxIter" type="number" value="80" title="Iteration cap; higher reveals more detail but is slower"/></div>
+        </div>
+        <div class="row">
+          <div><label>Auto Zoom</label>
+            <select id="autoZoom" title="Animate zoom across frames by multiplying span each step">
+              <option value="1" selected>on</option>
+              <option value="0">off</option>
+            </select>
+          </div>
+          <div><label>Zoom Fac</label><input id="zoomFac" type="number" step="any" value="0.985" title="Per-frame zoom multiplier when Auto Zoom is on (0.99 subtle, 0.97 fast)"/></div>
+        </div>
+        <div class="row" title="Keeps the interesting boundary centered to avoid drifting into solid black during zoom.">
+          <div>
+            <label><input id="recenter" type="checkbox" checked /> Recenter on zoom</label>
+          </div>
+        </div>
+        <div class="row">
+          <div><label>Mode</label>
+            <select id="mode" title="Renderer: full image, ASCII text, or semigraphics block mode">
+              <option>image</option>
+              <option>ascii</option>
+              <option>semi</option>
+            </select>
+          </div>
+          <div><label>From</label><input id="from" type="number" value="1" title="First frame index to export"/></div>
+          <div><label>To</label><input id="to" type="number" value="120" title="Last frame index to export"/></div>
+        </div>
+        <div class="row" title="Color normalization across non-black (escape) iterations">
+          <div style="align-self:flex-end; display:flex; gap:8px; align-items:center">
+            <label class="muted" style="display:flex; gap:6px; align-items:center"><input id="excludeBlack" type="checkbox" checked /> Exclude Black</label>
+            <label class="muted" style="display:flex; gap:6px; align-items:center">Trim % <input id="trimPct" type="number" value="2" min="0" max="20" style="width:64px"/></label>
+            <label class="muted" style="display:flex; gap:6px; align-items:center">Levels <input id="levels" type="number" value="0" min="0" max="256" style="width:64px"/></label>
+            <label class="muted" style="display:flex; gap:6px; align-items:center">Palette Min Luma % <input id="palMinLuma" type="number" value="0" min="0" max="100" style="width:84px"/></label>
+          </div>
+        </div>
+        <div class="row">
+          <div><label>Subdir</label><input id="subdir" type="text" value="gonia/project/run001" title="Export subdirectory (relative to Save Path)"/></div>
+        </div>
+        <div class="row">
+          <div><label>Prefix</label><input id="prefix" type="text" value="frame" title="Filename prefix for exported frames"/></div>
+          <div><label>Pad</label><input id="pad" type="number" value="6" title="Zero-padding width for frame numbers"/></div>
+        </div>
+        <div class="row">
+          <div><label>Workers</label><input id="workers" type="number" value="15" min="1" max="16" title="Concurrent export workers (1–16)"/></div>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+          <button id="start">Start Export</button>
+          <button id="cancel" disabled>Cancel</button>
+          <span class="muted" id="status">Idle</span>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="tab active">Master</div>
+      <div class="tab">Mandelbrot</div>
+      <div class="tab">Export</div>
+      <div class="tab">Queue</div>
+    </footer>
+    <!-- Cache-bust to ensure latest main.js is loaded after changes -->
+    <script type="module" src="./main.js?v=2"></script>
+  </body>
+  </html>

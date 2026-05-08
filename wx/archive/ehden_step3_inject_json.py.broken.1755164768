@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""
+Ehden Step 3 (v2) — Inject cached weather into mirrored JSONs (folder-date time source)
+
+- Uses parent folder "YYYY-MM-DD" -> 12:00:00Z as the capture hour (ignores Lightroom).
+- Looks up that hour in your local weather cache (SQLite) and injects a "weather" block.
+- Fast & safe:
+  * --list-file to avoid scanning the whole tree
+  * --fast-dry-run to skip JSON reads during dry-run
+- Atomic writes when --write is used.
+
+Report CSV columns: image_path, json_path, status, hour_utc, note
+Statuses: would_update/updated, skip_no_json, skip_no_hour, skip_no_wx, skip_bad_json, write_error
+"""
+from __future__ import annotations
+import argparse, re, json, sqlite3, sys, os, csv, tempfile
+from pathlib import Path
+
+def mirrored_json_path(img_path: Path, images_root: Path, json_root: Path) -> Path:
+    try:
+        rel = img_path.relative_to(images_root)
+        return (json_root / rel).with_suffix(".json")
+    except Exception:
+        return (json_root / img_path.name).with_suffix(".json")
+
+def derive_hour_from_folder(p: Path) -> str | None:
+    name = p.parent.name
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", name):
+        return f"{name}T12:00:00Z"
+    return None
+
+def atomic_write_json(path: Path, data: dict):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", delete=False, dir=str(path.parent), suffix=".tmp") as tf:
+        json.dump(data, tf, ensure_ascii=False, indent=2, sort_keys=False)
+        tmpname = tf.name
+    os.replace(tmpname, path)
+
+def connect_db(db_path: Path) -> sqlite3.Connection:
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    # read-optimized pragmas (best-effort)
+    for pragma in [
+        "PRAGMA journal_mode=WAL;",
+        "PRAGMA synchronous=OFF;",
+        "PRAGMA temp_store=MEMORY;",
+        "PRAGMA cache_size=-200000;"   # ~200MB
+    ]:
+        try: conn.execute(pragma)
+        except Exception: pass
+    try:
+        conn.execute("CREATE
+
+exit()
+exit
+mv /home/sohdo/Scripts/wx/ehden_step3_inject_json.py \
+   /home/sohdo/Scripts/wx/ehden_step3_inject_json.py.broken.$(date +%s)
+
+cat > /home/sohdo/Scripts/wx/ehden_step3_inject_json.py <<'PY'
+#!/usr/bin/env python3
+"""
+Ehden Step 3 (v2) — Inject cached weather into mirrored JSONs (folder-date time source)
+
+- Uses parent folder "YYYY-MM-DD" -> 12:00:00Z as the capture hour (ignores Lightroom).
+- Looks up that hour in your local weather cache (SQLite) and injects a "weather" block.
+- Fast & safe:
+  * --list-file to avoid scanning the whole tree
+  * --fast-dry-run to skip JSON reads during dry-run
+- Atomic writes when --write is used.
+
+Report CSV columns: image_path, json_path, status, hour_utc, note
+Statuses: would_update/updated, skip_no_json, skip_no_hour, skip_no_wx, skip_bad_json, write_error
+"""
+from __future__ import annotations
+import argparse, re, json, sqlite3, sys, os, csv, tempfile
+from pathlib import Path
+
+def mirrored_json_path(img_path: Path, images_root: Path, json_root: Path) -> Path:
+    try:
+        rel = img_path.relative_to(images_root)
+        return (json_root / rel).with_suffix(".json")
+    except Exception:
+        return (json_root / img_path.name).with_suffix(".json")
+
+def derive_hour_from_folder(p: Path) -> str | None:
+    name = p.parent.name
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", name):
+        return f"{name}T12:00:00Z"
+    return None
+
+def atomic_write_json(path: Path, data: dict):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", delete=False, dir=str(path.parent), suffix=".tmp") as tf:
+        json.dump(data, tf, ensure_ascii=False, indent=2, sort_keys=False)
+        tmpname = tf.name
+    os.replace(tmpname, path)
+
+def connect_db(db_path: Path) -> sqlite3.Connection:
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    # read-optimized pragmas (best-effort)
+    for pragma in [
+        "PRAGMA journal_mode=WAL;",
+        "PRAGMA synchronous=OFF;",
+        "PRAGMA temp_store=MEMORY;",
+        "PRAGMA cache_size=-200000;"   # ~200MB
+    ]:
+        try: conn.execute(pragma)
+        except Exception: pass
+    try:
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_wx_hour ON wx_hourly(hour_utc);")
+    except Exception:
+        pass
+    return conn
+
+def fetch_wx_row(conn: sqlite3.Connection, hour_utc: str):
+    cur = conn.execute("SELECT * FROM wx_hourly WHERE hour_utc = ? LIMIT 1", (hour_utc,))
+    return cur.fetchone()
+
+def row_to_blocks(row: sqlite3.Row):
+    d = dict(row)
+    meta, vars_block = {}, {}
+    # normalize coords/elev
+    if "lat" in d: meta["lat"] = d.pop("lat")
+    elif "latitude" in d: meta["lat"] = d.pop("latitude")
+    if "lon" in d: meta["lon"] = d.pop("lon")
+    elif "longitude" in d: meta["lon"] = d.pop("longitude")
+    if "elev_m" in d: meta["elev_m"] = d.pop("elev_m")
+    elif "elevation" in d: meta["elev_m"] = d.pop("elevation")
+    if "hour_utc" in d: meta["hour_utc"] = d.pop("hour_utc")
+    # remaining fields are variables
+    for k, v in d.items(): vars_block[k] = v
+    return meta, vars_block
+
+def iter_images(images_root: Path):
+    for p in images_root.rglob("*"):
+        if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg"} and p.stat().st_size > 0:
+            yield p
+
+def load_list(list_file: Path) -> list[Path]:
+    items = []
+    with list_file.open("r") as f:
+        for line in f:
+            line = line.strip()
+            if line: items.append(Path(line))
+    return items
+
+def main():
+    ap = argparse.ArgumentParser(description="Inject cached weather into mirrored JSONs (folder-date source)")
+    ap.add_argument("--images-root", required=True)
+    ap.add_argument("--json-root", required=True)
+    ap.add_argument("--db", required=True)
+    ap.add_argument("--out-report", required=True)
+    ap.add_argument("--write", action="store_true", help="Write JSONs; otherwise dry-run")
+    ap.add_argument("--fast-dry-run", action="store_true", help="Skip reading JSONs during dry-run")
+    ap.add_argument("--sample", type=int, default=None, help="When scanning, stop after N images")
+    ap.add_argument("--list-file", type=str, default=None, help="Optional newline-delimited list of image paths to process")
+    args = ap.parse_args()
+
+    images_root = Path(args.images_root).resolve()
+    json_root   = Path(args.json_root).resolve()
+    db_path     = Path(args.db).resolve()
+    out_report  = Path(args.out_report).resolve()
+    out_report.parent.mkdir(parents=True, exist_ok=True)
+
+    if not images_root.exists():
+        print(f"[ERROR] images-root not found: {images_root}", file=sys.stderr); sys.exit(2)
+    if not db_path.exists():
+        print(f"[ERROR] db not found: {db_path}", file=sys.stderr); sys.exit(2)
+
+    conn = connect_db(db_path)
+
+    # choose source of image paths
+    if args.list_file:
+        list_file = Path(args.list_file).resolve()
+        if not list_file.exists():
+            print(f"[ERROR] list-file not found: {list_file}", file=sys.stderr); sys.exit(2)
+        images = load_list(list_file)
+    else:
+        images = iter_images(images_root)
+
+    total = updated = skipped_no_json = skipped_no_hour = skipped_no_wx = 0
+
+    with out_report.open("w", newline="") as rf:
+        w = csv.writer(rf)
+        w.writerow(["image_path","json_path","status","hour_utc","note"])
+
+        def process_one(img: Path):
+            nonlocal total, updated, skipped_no_json, skipped_no_hour, skipped_no_wx
+            total += 1
+            json_path = mirrored_json_path(img, images_root, json_root)
+            if not json_path.exists():
+                skipped_no_json += 1
+                w.writerow([str(img), str(json_path), "skip_no_json", "", "mirrored JSON not found"])
+                return
+            hour_utc = derive_hour_from_folder(img)
+            if not hour_utc:
+                skipped_no_hour += 1
+                w.writerow([str(img), str(json_path), "skip_no_hour", "", "parent folder not YYYY-MM-DD"])
+                return
+            row = fetch_wx_row(conn, hour_utc)
+            if not row:
+                skipped_no_wx += 1
+                w.writerow([str(img), str(json_path), "skip_no_wx", hour_utc, "hour not in cache"])
+                return
+
+            if not args.write and args.fast_dry_run:
+                updated += 1
+                w.writerow([str(img), str(json_path), "would_update", hour_utc, "fast-dry-run (no JSON read)"])
+                return
+
+            # read -> inject -> write (or dry-run)
+            try:
+                with json_path.open("r") as jf:
+                    data = json.load(jf)
+            except Exception as e:
+                w.writerow([str(img), str(json_path), "skip_bad_json", hour_utc, f"read error: {e}"])
+                return
+
+            meta, vars_block = row_to_blocks(row)
+            weather = {
+                "provider": "open-meteo",
+                "hour_utc": meta.get("hour_utc", hour_utc),
+                "lat": meta.get("lat"),
+                "lon": meta.get("lon"),
+                "elev_m": meta.get("elev_m"),
+                "vars": vars_block,
+            }
+            data["weather"] = weather
+
+            if args.write:
+                try:
+                    atomic_write_json(json_path, data)
+                    updated += 1
+                    w.writerow([str(img), str(json_path), "updated", hour_utc, ""])
+                except Exception as e:
+                    w.writerow([str(img), str(json_path), "write_error", hour_utc, str(e)])
+            else:
+                updated += 1
+                w.writerow([str(img), str(json_path), "would_update", hour_utc, "dry-run (read JSON)"])
+
+        if isinstance(images, list):
+            for img in images:
+                process_one(img)
+        else:
+            for img in images:
+                process_one(img)
+                if args.sample and total >= args.sample:
+                    break
+
+    print("[DONE] Step 3 summary")
+    print("  Images seen:", total)
+    print("  Would update:" if not args.write else "  Updated:", updated)
+    print("  Skipped: no_json:", skipped_no_json, "no_hour:", skipped_no_hour, "no_wx:", skipped_no_wx)
+    print("  Report:", out_report)
+
+if __name__ == "__main__":
+    main()

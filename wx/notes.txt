@@ -1,0 +1,102 @@
+Ehden 2013 — Weather Injection (Sidecar Notes)
+
+WHAT THIS DOES
+
+* Reads exif.csv (timestamps + filenames) and creates fresh JSON files under a mirrored directory tree.
+* Mirror root (hardcoded): /mnt/pool/sohdo/Sohdo\_2013\_Ehden/2013/2013\_json
+* Example: /2013-01-26/5627264N017262.jpg → /.../2013\_json/2013-01-26/5627264N017262.json
+* Each JSON contains a "weather" object with hourly historical weather for that row.
+
+HARDCODED DEFAULTS
+
+* Coordinates (Ehden, Lebanon): 34.2896, 35.9789
+* CSV default path: exif.csv (same folder as the script)
+* JSON output: mirrored to /mnt/pool/sohdo/Sohdo\_2013\_Ehden/2013/2013\_json
+* Default columns:
+
+  * \--filename-col SourceFile   (use --filename-col FileName if preferred)
+  * \--timestamp-col hour\_utc    (UTC ISO 8601 like 2013-01-26T16:15:58Z)
+
+PROVIDER CHAIN & QUOTAS (IN ORDER)
+
+1. Open-Meteo — preferred for the first 1,000 attempts per hour; then paused until next hour.
+2. WeatherAPI — automatic fallback (key hardcoded; overrideable by CLI).
+3. Visual Crossing — automatic fallback; capped at 1,500 requests/day (treated as historical).
+4. OpenWeather (One Call 3.0) — automatic fallback; capped at 1,000 requests/day.
+   Stay-alive: If all providers are throttled, the script sleeps until the earliest reset and then retries the same row.
+
+REQUIRED CSV COLUMNS
+
+* Timestamp: hour\_utc (UTC with trailing Z). If you only have DateTimeOriginal + TimeZone, build hour\_utc by subtracting the offset and appending Z.
+* Filename: SourceFile or FileName. The script mirrors subfolders from this path into the JSON output tree.
+
+TYPICAL RUNS
+Dry-run (no files written):
+python3 weather.py --csv-map exif.csv --filename-col SourceFile --timestamp-col hour\_utc
+Write JSONs:
+python3 weather.py --csv-map exif.csv --filename-col SourceFile --timestamp-col hour\_utc --write
+If your CSV uses FileName instead of SourceFile:
+... --filename-col FileName --timestamp-col hour\_utc
+
+RESUME WITHOUT REDOING WORK (REMAINDER CSV)
+Create a CSV of rows whose target JSON does NOT exist yet:
+(Produces exif\_todo.csv with only remaining rows)
+python3 - <<'PY'
+import csv
+from pathlib import Path
+MIRROR = Path("/mnt/pool/sohdo/Sohdo\_2013\_Ehden/2013/2013\_json")
+src = Path("exif.csv"); dst = Path("exif\_todo.csv")
+with src.open(encoding="utf-8", newline="") as f, dst.open("w", encoding="utf-8", newline="") as g:
+r = csv.DictReader(f); w = csv.DictWriter(g, fieldnames=r.fieldnames); w\.writeheader()
+def mirror\_path(source):
+p = Path((source or "").strip()); parts = p.parts\[1:] if p.is\_absolute() else p.parts
+rel = Path(\*parts) if parts else Path(p.name)
+return MIRROR / rel.parent / (rel.stem + ".json")
+kept = 0
+for row in r:
+fn = (row\.get("SourceFile") or row\.get("FileName") or "").strip()
+if fn and not mirror\_path(fn).exists():
+w\.writerow(row); kept += 1
+print("to-do rows:", kept)
+PY
+
+Run on remainder:
+python3 weather.py --csv-map exif\_todo.csv --filename-col SourceFile --timestamp-col hour\_utc --write --report weather\_run\_\$(date +%Y%m%d\_%H%M%S).csv
+
+OPTIONAL: SPLIT INTO CHUNKS (\~10k ROWS)
+awk 'NR==1{H=\$0;next}{f=sprintf("exif\_todo\_part%03d.csv", int((NR-2)/10000)+1); if(!S\[f]++){print H>f} print>>f}' exif\_todo.csv
+Then:
+for f in exif\_todo\_part\*.csv; do
+python3 weather.py --csv-map "\$f" --filename-col SourceFile --timestamp-col hour\_utc --write --report "report\_\${f%.csv}.csv"
+done
+
+PROGRESS & MONITORING
+Count updated rows in a report:
+awk -F, 'NR>1 && \$2 \~ /updated|would\_update/ {c++} END {print c}' weather\_injection\_report.csv
+Live tail:
+watch -n 5 'tail -n 5 report\_\*.csv'
+
+PERMISSIONS
+Ensure the mirror directory is writable by your user:
+sudo chown -R sohdo\:sohdo /mnt/pool/sohdo/Sohdo\_2013\_Ehden/2013/2013\_json
+chmod -R u+rwX /mnt/pool/sohdo/Sohdo\_2013\_Ehden/2013/2013\_json
+If on NFS, adjust server-side ownership/exports as needed.
+
+API KEYS (HARDCODED; OVERRIDEABLE VIA FLAGS)
+
+* WeatherAPI: 8562af98c47e400b8c1160714251508
+* Visual Crossing: f1b03d172a6a4298adc3acbe21c80207
+* OpenWeather (One Call 3.0): 8fa667cfc1c8149d5a8a7fdc8d808eba
+  Override at runtime if desired:
+  \--weatherapi-key YOUR\_KEY --visualcrossing-key YOUR\_KEY --openweather-key YOUR\_KEY
+
+NOTES & GOTCHAS
+
+* Open-Meteo pacing: Script attempts Open-Meteo first for exactly 1,000 rows per hour; then fallbacks until the hour rolls.
+* Sleep/retry: When all providers are at limit, prints “\[WAIT] …”, sleeps, then retries the same row after the earliest reset.
+* 2013 timestamps: Ensure hour\_utc is truly UTC. Lebanon 2013 DST: +03:00 from Mar 31 to Oct 26; otherwise +02:00. Convert to UTC and append Z.
+* Mirroring rule: Output path preserves ALL subfolders from SourceFile/FileName; only the extension changes to .json.
+
+OPTIONAL ENHANCEMENT
+
+* Add an “auto-skip existing JSONs” toggle to safely run against the full exif.csv anytime. (Ask if you want this; it won’t affect any other behavior.)

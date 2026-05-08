@@ -1,0 +1,9 @@
+[Unit]
+Description=NFS Watchdog (health check + auto-restart)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/nfs-watchdog.env
+ExecStart=/home/sohdo/Scripts/tools/nfs_watchdog/nfs_watchdog.sh check

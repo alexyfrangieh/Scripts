@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+import os
+import sys
+import subprocess
+import re
+
+# Remote Server Configuration (The logic and data reside on .11)
+DB_HOST = "10.0.0.11"
+DB_NAME = "sohdo"
+DB_USER = "sohdo"
+DB_PASS = "Aadmin9_"
+PROJECT_ID = "2013_Ehden"
+
+# Local Output Configuration (Where the results are saved on the machine running the script)
+OUTPUT_DIR = os.path.dirname(os.path.abspath(__file__))
+CSV_OUTPUT = os.path.join(OUTPUT_DIR, "dbextract.csv")
+TXT_OUTPUT = os.path.join(OUTPUT_DIR, "lightroomcheck.txt")
+
+def main():
+    print(f"--- Ehden365 Remote DB Fetcher ---")
+    print(f"Target Server: {DB_HOST}")
+    print(f"Target Project: {PROJECT_ID}\n")
+    
+    print("Paste your list of filenames/paths below.")
+    print("Press Ctrl+D (Unix) or Ctrl+Z (Windows) when finished:")
+    
+    try:
+        input_data = sys.stdin.read().splitlines()
+    except EOFError:
+        pass
+
+    filenames = [f.strip() for f in input_data if f.strip()]
+    if not filenames:
+        print("Error: No filenames provided.")
+        return
+
+    # Extract IDs to build the remote query
+    ids = []
+    for f in filenames:
+        base = os.path.basename(f)
+        match = re.search(r"(5627264N\d+)", base)
+        if match:
+            ids.append(match.group(1))
+        else:
+            ids.append(os.path.splitext(base)[0])
+
+    regex = "|".join(ids)
+    
+    # These queries are sent to the remote host for execution
+    sql_csv = f"SELECT * FROM images WHERE project_id = '{PROJECT_ID}' AND source->>'relative_path' ~ '({regex}).jpg' ORDER BY capture_timestamp;"
+    sql_txt = f"SELECT source->>'relative_path' FROM images WHERE project_id = '{PROJECT_ID}' AND source->>'relative_path' ~ '({regex}).jpg' ORDER BY capture_timestamp;"
+
+    # Environment setup for the remote connection
+    env = os.environ.copy()
+    env["PGPASSWORD"] = DB_PASS
+
+    print(f"\nDispatching query to {DB_HOST}...")
+
+    # Action 1: Remote Fetch to Local CSV
+    try:
+        with open(CSV_OUTPUT, "w") as f:
+            subprocess.run([
+                "psql", "-h", DB_HOST, "-d", DB_NAME, "-U", DB_USER,
+                "--csv", "-c", sql_csv
+            ], stdout=f, env=env, check=True)
+        print(f"✓ Data Received: {CSV_OUTPUT}")
+    except subprocess.CalledProcessError as e:
+        print(f"✗ Remote connection failed: {e}")
+
+    # Action 2: Remote Fetch to Local TXT
+    try:
+        with open(TXT_OUTPUT, "w") as f:
+            subprocess.run([
+                "psql", "-h", DB_HOST, "-d", DB_NAME, "-U", DB_USER,
+                "-At", "-c", sql_txt
+            ], stdout=f, env=env, check=True)
+        print(f"✓ Manifest Received: {TXT_OUTPUT}")
+    except subprocess.CalledProcessError as e:
+        print(f"✗ Remote connection failed: {e}")
+
+    # Verify remote return
+    if os.path.exists(TXT_OUTPUT):
+        with open(TXT_OUTPUT, "r") as f:
+            count = len(f.readlines())
+        print(f"\nFinal: {count} remote records captured to local files.")
+
+if __name__ == "__main__":
+    main()

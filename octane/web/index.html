@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Glyphs</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./styles.css?v=20250909g" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="group">
+        <select id="preset">
+          <option value="hd">HD</option>
+          <option value="4k">4K</option>
+          <option value="8k">8K</option>
+          <option value="custom">Cstm…</option>
+        </select>
+        <label class="checkbox" style="margin-left:8px" title="Portrait">
+          <input id="vertical" type="checkbox" />
+          <span>P</span>
+        </label>
+        <span id="custom-size" class="hidden">
+          <input id="custom-w" type="number" min="16" step="1" value="1920" /> ×
+          <input id="custom-h" type="number" min="16" step="1" value="1080" />
+          <button id="apply-custom" title="Apply custom size">Apply</button>
+        </span>
+      </div>
+
+      <div class="group zoom-group" title="Zoom">
+        <span aria-hidden="true">🔍</span>
+        <input id="zoom" type="range" min="10" max="400" step="5" value="100" />
+        <span id="zoom-label">100%</span>
+        <label class="checkbox">
+          <input id="fit" type="checkbox" />
+          <span>Fit</span>
+        </label>
+      </div>
+      <div class="group" title="Preview FPS for animations (system-wide)">
+        <label for="preview-fps">FPS</label>
+        <input id="preview-fps" type="number" min="1" max="120" value="25" style="width:60px" />
+      </div>
+
+      <div class="group">
+        <label for="project-name">Project</label>
+        <input id="project-name" type="text" placeholder="my-project" style="width:180px" />
+      </div>
+
+      <div class="group">
+        <label for="font">Font</label>
+        <select id="font"></select>
+        <label class="checkbox" title="Arabic RTL monospace fonts">
+          <input id="ar-toggle" type="checkbox" />
+          <span>Ar</span>
+        </label>
+        <label class="checkbox" title="Auto-detect RTL from the current text (Block mode)">
+          <input id="auto-rtl" type="checkbox" />
+          <span>Auto</span>
+        </label>
+        <label class="checkbox" title="Group fonts by size instead of brand">
+          <input id="font-sort-size" type="checkbox" />
+          <span>By Size</span>
+        </label>
+        <button id="add-font-to-list" title="Add current font to active collection" style="padding: 4px 8px;">+</button>
+        <span id="font-dup" class="mini" title="Duplicate font summary"></span>
+      </div>
+
+      <div class="group" title="Texel scale">
+        <label for="scale">×</label>
+        <input id="scale" type="number" min="1" max="99" step="1" value="2" style="width:44px" />
+      </div>
+
+      <div class="group" title="Foreground / Background">
+        <label for="fg">FG</label>
+        <input id="fg" type="color" value="#00ff00" />
+        <label for="bg">BG</label>
+        <input id="bg" type="color" value="#2979ff" />
+      </div>
+
+      <div class="group" title="Pagination">
+        <button id="page-prev-10" title="Prev 10">«</button>
+        <button id="page-prev" title="Prev">‹</button>
+        <input id="page" type="number" min="1" value="1" style="width:64px" />
+        <span>/ <span id="pages-total">1</span></span>
+        <button id="page-next" title="Next">›</button>
+        <button id="page-next-10" title="Next 10">»</button>
+        <span class="mini two"><span id="pages-time">0.0s</span></span>
+      </div>
+
+      
+
+      
+
+      <div class="group">
+        <label class="checkbox">
+          <input id="grid" type="checkbox" />
+          <span>Grid</span>
+        </label>
+      </div>
+
+      <div class="group grow right">
+        <div id="grid-info"></div>
+        <span id="alpha-status" class="badge warn hidden" title="Preview alpha is active; colors may not appear as expected.">⚠ Alpha</span>
+        <div id="hdr-remainder" class="mini two"></div>
+        <button id="hardReload" class="danger mini" title="Hard Reload (clears all caches)">Nuke</button>
+      </div>
+
+      
+    </header>
+
+    <main id="stage">
+      <div id="canvasWrap">
+        <canvas id="preview" width="1920" height="1080"></canvas>
+      </div>
+    </main>
+
+    <section id="bottomPanel">
+      <div class="tab-list" role="tablist">
+        <button role="tab" aria-selected="true" aria-controls="text-panel" id="tab-text">Text</button>
+        <button role="tab" aria-selected="false" aria-controls="slots-panel" id="tab-slots">Slot Machine</button>
+        <button role="tab" aria-selected="false" aria-controls="collections-panel" id="tab-collections">Collections</button>
+        <button role="tab" aria-selected="false" aria-controls="effects-panel" id="tab-effects">Effects</button>
+        <button role="tab" aria-selected="false" aria-controls="export-panel" id="tab-export">Export</button>
+      </div>
+      <div class="tab-content">
+        <div id="text-panel" role="tabpanel" class="tab-pane active">
+          <div class="textWrap">
+            <textarea id="text-input" placeholder="Type or paste text…"></textarea>
+            <div class="textControls">
+              <div class="group">
+                <button id="apply-text" title="Apply text from the editor">Txt</button>
+              </div>
+              <div class="group">
+                <button id="insert-sample" title="Generate dummy text based on display texels">AI test</button>
+              </div>
+              <div class="group" title="Wrapping mode">
+                <label for="wrap-mode">Wrap</label>
+                <select id="wrap-mode">
+                  <option value="none" selected>None</option>
+                  <option value="force">Force (character)</option>
+                  <option value="word">Word (spaces only)</option>
+                </select>
+              </div>
+              
+              <div class="group" title="Import large text (on-demand)">
+                <label for="file-import">Import</label>
+                <input id="file-import" type="file" accept=".txt" />
+                <label for="truncate-lines" title="For testing: limit to first N lines (0 = off)">Trunc</label>
+                <input id="truncate-lines" type="number" min="0" max="1000000" value="0" style="width:90px" />
+                <label for="scrollpos">Pos</label>
+                <input id="scrollpos" type="range" min="0" max="100" value="0" />
+              </div>
+              <div class="group">
+                <label class="checkbox" title="Padding 1 on all sides">
+                  <input id="pad-all" type="checkbox" checked />
+                  <span>Pad 1 all</span>
+                </label>
+              </div>
+              
+              <div class="group">
+                <label for="vspace">V space</label>
+                <input id="vspace" type="number" min="0" max="32" step="1" value="0" />
+              </div>
+              <div class="group" title="Reserved for fixed texel grid (future)">
+                <label class="checkbox">
+                  <input id="fixed-txl" type="checkbox" disabled />
+                  <span>Fixed txl</span>
+                </label>
+                <label for="fixed-cols">Cols</label>
+                <input id="fixed-cols" type="number" min="1" max="512" step="1" value="240" disabled />
+                <label for="fixed-rows">Rows</label>
+                <input id="fixed-rows" type="number" min="1" max="512" step="1" value="135" disabled />
+              </div>
+              <div class="group" title="Aliasing controls">
+                <label for="aliasing">Aliasing</label>
+                <select id="aliasing">
+                  <option value="pixel">Pixel (no smooth, no quant)</option>
+                  <option value="quant" selected>Quantize (FG/BG)</option>
+                  <option value="smooth">Smooth</option>
+                  <option value="smooth+quant">Smooth + Quantize</option>
+                </select>
+              </div>
+              <div class="group" title="Preview alpha simulation (does not affect saved settings)">
+                <label class="checkbox"><input id="preview-fg-alpha" type="checkbox" /> FG α (text-only)</label>
+                <label class="checkbox"><input id="preview-bg-alpha" type="checkbox" /> BG α (hollow)</label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="slots-panel" role="tabpanel" class="tab-pane">
+          <div class="columns-mixer" title="Slot Machine mode: Per-column tracks. One track per column (reel). Scroll horizontally if needed.">
+            <div class="group" style="margin-bottom:8px">
+              <label for="slots-tracks" title="Number of columns/tracks to render in Slot Machine mode">Tracks</label>
+              <input id="slots-tracks" type="number" min="1" max="16" value="1" style="width:70px" />
+              <label for="slots-gutter" title="Spaces between columns (in texel cells)">Gutter</label>
+              <input id="slots-gutter" type="number" min="0" max="8" value="1" style="width:70px" />
+              <button id="slots-apply" title="Apply track count (columns). Gutter updates immediately.">Apply</button>
+              <button id="slots-play" title="Start/stop advancing reels each frame. Active only in this tab.">Play/Pause</button>
+            </div>
+            <div class="group" style="margin-bottom:8px" title="If checked, all tracks use the Text tab content (ignores per-track files). Helps prototype quickly.">
+              <label class="checkbox"><input id="slots-use-sample" type="checkbox" /> Use Text sample for all tracks</label>
+            </div>
+            <div class="group" style="margin-bottom:8px" title="Chroma quantization for Slot Machine preview (matches Block export controls)">
+              <label for="slots-chroma">Chroma</label>
+              <select id="slots-chroma">
+                <option value="pixel">Pixel (no smooth, no quant)</option>
+                <option value="quant">Quantize (FG/BG)</option>
+                <option value="smooth">Smooth</option>
+                <option value="smooth+quant">Smooth + Quantize</option>
+              </select>
+            </div>
+            <div class="group" style="margin-bottom:8px" title="Simulate alpha modes for reels just like Block mode">
+              <label class="checkbox"><input id="slots-fg-alpha" type="checkbox" /> FG α (text-only)</label>
+              <label class="checkbox"><input id="slots-bg-alpha" type="checkbox" /> BG α (hollow)</label>
+            </div>
+            <div id="columns-tracks" class="tracks-row"></div>
+          </div>
+        </div>
+        <div id="collections-panel" role="tabpanel" class="tab-pane">
+          <div class="collection-controls">
+            <label for="collection-selector">Active List:</label>
+            <select id="collection-selector"></select>
+            <button id="new-collection-btn">New List</button>
+            <button id="rename-collection-btn">Rename</button>
+            <button id="delete-collection-btn" class="danger">Delete List</button>
+          </div>
+          <div id="collection-display" class="collection-font-list"></div>
+        </div>
+        <div id="effects-panel" role="tabpanel" class="tab-pane">
+          <div class="textWrap" style="grid-template-columns: 1fr;">
+            <div class="group">
+              <span class="mini">Future: color grading, glow, drop-shadow, film grain.</span>
+            </div>
+          </div>
+        </div>
+        <div id="export-panel" role="tabpanel" class="tab-pane">
+          <div class="export-grid">
+            <div class="export-column">
+              <div class="export-section" id="export-common">
+                <h4>Common Settings</h4>
+                <p class="mini">Prefix, frame range, and FPS apply to both Block and Reels exports.</p>
+                <div class="group">
+                  <label for="export-prefix">Prefix</label>
+                  <input id="export-prefix" type="text" value="frame" />
+                </div>
+                <div class="group">
+                  <label for="export-frame-from">Frames</label>
+                  <input id="export-frame-from" type="number" min="1" value="1" style="width:70px" />
+                  <span>to</span>
+                  <input id="export-frame-to" type="number" min="1" value="100" style="width:70px" />
+                  <button id="export-calc-frames" class="mini" title="Calculate frames needed for full scroll (Block mode)">Calc</button>
+                  <span id="export-total-frames" class="mini"></span>
+                </div>
+                <div class="group">
+                  <label for="export-fps">FPS</label>
+                  <input id="export-fps" type="number" min="1" max="120" value="25" style="width:50px" />
+                  <span id="export-duration" class="mini"></span>
+                </div>
+              </div>
+              <div class="export-section">
+                <h4>Still Image</h4>
+                <p class="mini">Export the current view as a single PNG.</p>
+                <div class="group">
+                  <label for="export-prefix-still">Prefix</label>
+                  <input id="export-prefix-still" type="text" value="still" />
+                </div>
+              </div>
+            </div>
+            <div class="export-column">
+              <div class="export-section" id="export-block-controls">
+                <h4>Scrolling Animation (Block)</h4>
+                <p class="mini">Export a sequence of PNG frames with scrolling text.</p>
+                <div class="group">
+                    <label>Scroll Mode</label>
+                    <label class="checkbox"><input type="radio" name="scroll-mode" value="none"> None</label>
+                    <label class="checkbox"><input type="radio" name="scroll-mode" value="up" checked> Up</label>
+                    <label class="checkbox"><input type="radio" name="scroll-mode" value="down"> Down</label>
+                </div>
+                <div class="group">
+                  <label for="export-lines-per-frame">Lines/Frame</label>
+                  <input id="export-lines-per-frame" type="number" min="1" max="100" value="1" style="width:50px" />
+                </div>
+              </div>
+              <div class="export-section" id="export-slots-hint" style="display:none">
+                <h4>Reel Animation (Slots)</h4>
+                <p class="mini">Exports the current Slot Machine playback. Scroll settings are ignored.</p>
+                <div class="group" title="Chroma quantization for reels (snaps anti-aliased text to FG/BG colors). Changes preview immediately.">
+                  <label for="export-reels-aliasing">Chroma</label>
+                  <select id="export-reels-aliasing">
+                    <option value="pixel">Off (Pixel)</option>
+                    <option value="quant">Quantize (FG/BG)</option>
+                    <option value="smooth+quant">Smooth + Quantize</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="export-column-full">
+              <div class="export-section">
+                <h4>Output & Actions</h4>
+                <div class="group">
+                  <label for="export-path">Save Path</label>
+                  <input id="export-path" type="text" value="/mnt/raid0/octane/exports/glyphs" title="The base directory on the server to save Glyphs exports." />
+                </div>
+                <div class="group">
+                  <label for="export-workers">Workers</label>
+                  <input id="export-workers" type="number" min="1" max="16" value="15" title="Concurrent export workers (1–16). Use more cores for faster renders." />
+                </div>
+                <div class="group">
+                  <button id="start-export">Start Export</button>
+                  <button id="cancel-export" class="danger" disabled>Cancel</button>
+                  <button id="download-zip" disabled>Download Zip</button>
+                </div>
+                <div id="export-status" class="mini" style="margin-top: 12px;">Status: Idle</div>
+                <progress id="export-progress" value="0" max="100" style="width: 100%; margin-top: 8px;"></progress>
+                <div id="export-queue-window" class="mini" style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:6px; border:1px solid #e5e7eb; border-radius:6px; background:#f8fafc; min-height:22px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loader overlay for large file progress -->
+    <div id="loader-overlay" class="hidden">
+      <div style="background:#0d1117; border:1px solid #232938; padding:16px; border-radius:8px; min-width:320px;">
+        <div id="loader-message" style="margin-bottom:8px;">Loading…</div>
+        <progress id="loader-progress" value="0" max="100" style="width:100%"></progress>
+      </div>
+    </div>
+
+    <script src="./main.js?v=20250909g&t=1726249200" type="module"></script>
+  </body>
+</html>

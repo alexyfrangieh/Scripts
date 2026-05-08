@@ -1,0 +1,15 @@
+[
+  { "id": "seahorse", "label": "Seahorse Valley (wide)", "cx": -0.743643887037151, "cy": 0.13182590420533, "span": 2.5 },
+  { "id": "elephant_hint", "label": "Elephant Hint", "cx": -0.743, "cy": 0.131, "span": 0.02 },
+  { "id": "triple_spiral_seed", "label": "Triple Spiral (seed)", "cx": -0.088, "cy": 0.654, "span": 0.01 },
+  { "id": "mini_brot", "label": "Mini-brot (Cardioid)", "cx": -0.1011, "cy": 0.9563, "span": 0.002 },
+
+  { "id": "travel1_seahorse_valley", "label": "Seahorse Valley (canonical classic)", "cx": -0.74548, "cy": 0.11669, "span": 0.0128 },
+  { "id": "travel2_double_spiral_ridge", "label": "Double-Spiral Ridge (super clean)", "cx": -0.745067, "cy": 0.118346, "span": 0.0007 },
+  { "id": "travel3_deep_spiral_tail", "label": "Deep Spiral Tail (shepherd’s crook)", "cx": -0.7445366, "cy": 0.1217208, "span": 0.0005 },
+  { "id": "travel4_elephant_valley_right", "label": "Elephant Valley (right of cardioid)", "cx": 0.30, "cy": 0.00, "span": 0.10 },
+  { "id": "travel5_feigenbaum_myrberg", "label": "Feigenbaum / Myrberg (real axis)", "cx": -1.401155, "cy": 0.0, "span": 0.06 },
+  { "id": "travel6_basilica", "label": "Basilica (period-2 bulb)", "cx": -1.0, "cy": 0.0, "span": 0.4 },
+  { "id": "travel7_douady_rabbit", "label": "Douady Rabbit neighborhood (period-3)", "cx": -0.1225, "cy": 0.7448, "span": 0.12 },
+  { "id": "travel8_triple_spiral_valley", "label": "Triple-Spiral Valley (zones)", "cx": -0.088, "cy": 0.654, "span": 0.01 }
+]

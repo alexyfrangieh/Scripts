@@ -1,0 +1,14 @@
+{
+  "processed": 162880,
+  "total": 162887,
+  "timestamp": 1755522851.2844055,
+  "stats": {
+    "total_files": 162887,
+    "processed_files": 162880,
+    "successful": 162859,
+    "errors": 21,
+    "total_original_size": 929308109549,
+    "total_final_size": 11407433523
+  },
+  "processed_paths": []
+}

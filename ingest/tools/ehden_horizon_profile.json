@@ -1,0 +1,1582 @@
+[
+  {
+    "azimuth": 139.55,
+    "elevation": 25.78,
+    "date": "2013-01-27"
+  },
+  {
+    "azimuth": 104.33,
+    "elevation": -11.56,
+    "date": "2013-01-29"
+  },
+  {
+    "azimuth": 105.37,
+    "elevation": -9.48,
+    "date": "2013-01-30"
+  },
+  {
+    "azimuth": 118.1,
+    "elevation": 8.28,
+    "date": "2013-01-31"
+  },
+  {
+    "azimuth": 108.86,
+    "elevation": -3.35,
+    "date": "2013-02-01"
+  },
+  {
+    "azimuth": 117.59,
+    "elevation": 8.55,
+    "date": "2013-02-02"
+  },
+  {
+    "azimuth": 117.33,
+    "elevation": 8.69,
+    "date": "2013-02-03"
+  },
+  {
+    "azimuth": 162.16,
+    "elevation": 37.6,
+    "date": "2013-02-05"
+  },
+  {
+    "azimuth": 117.51,
+    "elevation": 10.28,
+    "date": "2013-02-06"
+  },
+  {
+    "azimuth": 141.42,
+    "elevation": 30.58,
+    "date": "2013-02-07"
+  },
+  {
+    "azimuth": 115.94,
+    "elevation": 9.4,
+    "date": "2013-02-08"
+  },
+  {
+    "azimuth": 96.96,
+    "elevation": -16.92,
+    "date": "2013-02-09"
+  },
+  {
+    "azimuth": 100.92,
+    "elevation": -10.26,
+    "date": "2013-02-10"
+  },
+  {
+    "azimuth": 101.43,
+    "elevation": -8.89,
+    "date": "2013-02-11"
+  },
+  {
+    "azimuth": 127.32,
+    "elevation": 22.86,
+    "date": "2013-02-12"
+  },
+  {
+    "azimuth": 114.57,
+    "elevation": 10.3,
+    "date": "2013-02-13"
+  },
+  {
+    "azimuth": 96.24,
+    "elevation": -14.95,
+    "date": "2013-02-14"
+  },
+  {
+    "azimuth": 97.55,
+    "elevation": -12.32,
+    "date": "2013-02-15"
+  },
+  {
+    "azimuth": 104.62,
+    "elevation": -1.2,
+    "date": "2013-02-16"
+  },
+  {
+    "azimuth": 136.66,
+    "elevation": 31.81,
+    "date": "2013-02-17"
+  },
+  {
+    "azimuth": 95.95,
+    "elevation": -12.84,
+    "date": "2013-02-18"
+  },
+  {
+    "azimuth": 93.18,
+    "elevation": -16.36,
+    "date": "2013-02-19"
+  },
+  {
+    "azimuth": 99.7,
+    "elevation": -5.91,
+    "date": "2013-02-20"
+  },
+  {
+    "azimuth": 112.14,
+    "elevation": 11.77,
+    "date": "2013-02-21"
+  },
+  {
+    "azimuth": 94.71,
+    "elevation": -12.07,
+    "date": "2013-02-22"
+  },
+  {
+    "azimuth": 94.13,
+    "elevation": -12.28,
+    "date": "2013-02-23"
+  },
+  {
+    "azimuth": 92.16,
+    "elevation": -14.55,
+    "date": "2013-02-24"
+  },
+  {
+    "azimuth": 92.4,
+    "elevation": -13.52,
+    "date": "2013-02-25"
+  },
+  {
+    "azimuth": 110.07,
+    "elevation": 12.16,
+    "date": "2013-02-26"
+  },
+  {
+    "azimuth": 90.94,
+    "elevation": -14.33,
+    "date": "2013-02-27"
+  },
+  {
+    "azimuth": 93.96,
+    "elevation": -9.16,
+    "date": "2013-02-28"
+  },
+  {
+    "azimuth": 116.14,
+    "elevation": 20.9,
+    "date": "2013-03-01"
+  },
+  {
+    "azimuth": 90.84,
+    "elevation": -12.42,
+    "date": "2013-03-02"
+  },
+  {
+    "azimuth": 91.93,
+    "elevation": -10.12,
+    "date": "2013-03-03"
+  },
+  {
+    "azimuth": 96.92,
+    "elevation": -2.07,
+    "date": "2013-03-04"
+  },
+  {
+    "azimuth": 95.78,
+    "elevation": -3.05,
+    "date": "2013-03-05"
+  },
+  {
+    "azimuth": 91.57,
+    "elevation": -8.58,
+    "date": "2013-03-06"
+  },
+  {
+    "azimuth": 92.66,
+    "elevation": -6.27,
+    "date": "2013-03-07"
+  },
+  {
+    "azimuth": 105.89,
+    "elevation": 13.12,
+    "date": "2013-03-08"
+  },
+  {
+    "azimuth": 94.57,
+    "elevation": -2.07,
+    "date": "2013-03-09"
+  },
+  {
+    "azimuth": 87.8,
+    "elevation": -11.31,
+    "date": "2013-03-10"
+  },
+  {
+    "azimuth": 88.06,
+    "elevation": -10.23,
+    "date": "2013-03-11"
+  },
+  {
+    "azimuth": 87.18,
+    "elevation": -10.8,
+    "date": "2013-03-12"
+  },
+  {
+    "azimuth": 87.16,
+    "elevation": -10.13,
+    "date": "2013-03-13"
+  },
+  {
+    "azimuth": 87.42,
+    "elevation": -9.05,
+    "date": "2013-03-14"
+  },
+  {
+    "azimuth": 85.98,
+    "elevation": -10.44,
+    "date": "2013-03-15"
+  },
+  {
+    "azimuth": 87.39,
+    "elevation": -7.7,
+    "date": "2013-03-16"
+  },
+  {
+    "azimuth": 131.73,
+    "elevation": 42.11,
+    "date": "2013-03-17"
+  },
+  {
+    "azimuth": 88.29,
+    "elevation": -4.99,
+    "date": "2013-03-18"
+  },
+  {
+    "azimuth": 85.72,
+    "elevation": -8.02,
+    "date": "2013-03-19"
+  },
+  {
+    "azimuth": 86.56,
+    "elevation": -6.11,
+    "date": "2013-03-20"
+  },
+  {
+    "azimuth": 85.98,
+    "elevation": -6.25,
+    "date": "2013-03-21"
+  },
+  {
+    "azimuth": 85.68,
+    "elevation": -5.98,
+    "date": "2013-03-22"
+  },
+  {
+    "azimuth": 84.53,
+    "elevation": -6.95,
+    "date": "2013-03-23"
+  },
+  {
+    "azimuth": 85.66,
+    "elevation": -4.62,
+    "date": "2013-03-24"
+  },
+  {
+    "azimuth": 83.94,
+    "elevation": -6.4,
+    "date": "2013-03-25"
+  },
+  {
+    "azimuth": 83.07,
+    "elevation": -6.96,
+    "date": "2013-03-26"
+  },
+  {
+    "azimuth": 131.11,
+    "elevation": 46.79,
+    "date": "2013-03-27"
+  },
+  {
+    "azimuth": 85.34,
+    "elevation": -2.31,
+    "date": "2013-03-28"
+  },
+  {
+    "azimuth": 82.2,
+    "elevation": -6.15,
+    "date": "2013-03-29"
+  },
+  {
+    "azimuth": 82.2,
+    "elevation": -5.47,
+    "date": "2013-03-30"
+  },
+  {
+    "azimuth": 82.2,
+    "elevation": -4.79,
+    "date": "2013-03-31"
+  },
+  {
+    "azimuth": 83.34,
+    "elevation": -2.47,
+    "date": "2013-04-01"
+  },
+  {
+    "azimuth": 83.9,
+    "elevation": -0.98,
+    "date": "2013-04-02"
+  },
+  {
+    "azimuth": 82.41,
+    "elevation": -2.46,
+    "date": "2013-04-03"
+  },
+  {
+    "azimuth": 81.27,
+    "elevation": -3.43,
+    "date": "2013-04-04"
+  },
+  {
+    "azimuth": 82.41,
+    "elevation": -1.12,
+    "date": "2013-04-05"
+  },
+  {
+    "azimuth": 81.27,
+    "elevation": -2.08,
+    "date": "2013-04-06"
+  },
+  {
+    "azimuth": 79.85,
+    "elevation": -3.45,
+    "date": "2013-04-07"
+  },
+  {
+    "azimuth": 79.86,
+    "elevation": -2.79,
+    "date": "2013-04-08"
+  },
+  {
+    "azimuth": 152.21,
+    "elevation": 60.2,
+    "date": "2013-04-09"
+  },
+  {
+    "azimuth": 80.44,
+    "elevation": -0.65,
+    "date": "2013-04-10"
+  },
+  {
+    "azimuth": 79.03,
+    "elevation": -2.02,
+    "date": "2013-04-11"
+  },
+  {
+    "azimuth": 79.04,
+    "elevation": -1.37,
+    "date": "2013-04-12"
+  },
+  {
+    "azimuth": 78.48,
+    "elevation": -1.53,
+    "date": "2013-04-13"
+  },
+  {
+    "azimuth": 77.93,
+    "elevation": -1.69,
+    "date": "2013-04-14"
+  },
+  {
+    "azimuth": 77.94,
+    "elevation": -1.04,
+    "date": "2013-04-15"
+  },
+  {
+    "azimuth": 157.86,
+    "elevation": 63.94,
+    "date": "2013-04-16"
+  },
+  {
+    "azimuth": 77.68,
+    "elevation": -0.16,
+    "date": "2013-04-17"
+  },
+  {
+    "azimuth": 117.18,
+    "elevation": 49.37,
+    "date": "2013-04-18"
+  },
+  {
+    "azimuth": 120.5,
+    "elevation": 52.17,
+    "date": "2013-04-19"
+  },
+  {
+    "azimuth": 82.41,
+    "elevation": 8.67,
+    "date": "2013-04-20"
+  },
+  {
+    "azimuth": 154.74,
+    "elevation": 65.31,
+    "date": "2013-04-21"
+  },
+  {
+    "azimuth": 87.6,
+    "elevation": 17.75,
+    "date": "2013-04-22"
+  },
+  {
+    "azimuth": 75.55,
+    "elevation": 0.41,
+    "date": "2013-04-23"
+  },
+  {
+    "azimuth": 75.29,
+    "elevation": 0.62,
+    "date": "2013-04-24"
+  },
+  {
+    "azimuth": 75.03,
+    "elevation": 0.84,
+    "date": "2013-04-25"
+  },
+  {
+    "azimuth": 74.78,
+    "elevation": 1.04,
+    "date": "2013-04-26"
+  },
+  {
+    "azimuth": 84.29,
+    "elevation": 15.85,
+    "date": "2013-04-27"
+  },
+  {
+    "azimuth": 75.38,
+    "elevation": 3.03,
+    "date": "2013-04-28"
+  },
+  {
+    "azimuth": 75.12,
+    "elevation": 3.23,
+    "date": "2013-04-29"
+  },
+  {
+    "azimuth": 74.87,
+    "elevation": 3.41,
+    "date": "2013-04-30"
+  },
+  {
+    "azimuth": 74.89,
+    "elevation": 3.99,
+    "date": "2013-05-01"
+  },
+  {
+    "azimuth": 73.55,
+    "elevation": 2.58,
+    "date": "2013-05-02"
+  },
+  {
+    "azimuth": 73.58,
+    "elevation": 3.16,
+    "date": "2013-05-03"
+  },
+  {
+    "azimuth": 73.06,
+    "elevation": 2.93,
+    "date": "2013-05-04"
+  },
+  {
+    "azimuth": 73.37,
+    "elevation": 3.89,
+    "date": "2013-05-05"
+  },
+  {
+    "azimuth": 73.13,
+    "elevation": 4.05,
+    "date": "2013-05-06"
+  },
+  {
+    "azimuth": 72.89,
+    "elevation": 4.2,
+    "date": "2013-05-07"
+  },
+  {
+    "azimuth": 72.38,
+    "elevation": 3.96,
+    "date": "2013-05-08"
+  },
+  {
+    "azimuth": 72.97,
+    "elevation": 5.29,
+    "date": "2013-05-09"
+  },
+  {
+    "azimuth": 72.46,
+    "elevation": 5.04,
+    "date": "2013-05-10"
+  },
+  {
+    "azimuth": 78.83,
+    "elevation": 15.17,
+    "date": "2013-05-11"
+  },
+  {
+    "azimuth": 152.1,
+    "elevation": 71.8,
+    "date": "2013-05-12"
+  },
+  {
+    "azimuth": 148.97,
+    "elevation": 71.62,
+    "date": "2013-05-13"
+  },
+  {
+    "azimuth": 129.52,
+    "elevation": 67.19,
+    "date": "2013-05-14"
+  },
+  {
+    "azimuth": 135.97,
+    "elevation": 69.49,
+    "date": "2013-05-15"
+  },
+  {
+    "azimuth": 74.06,
+    "elevation": 10.15,
+    "date": "2013-05-16"
+  },
+  {
+    "azimuth": 70.13,
+    "elevation": 4.75,
+    "date": "2013-05-17"
+  },
+  {
+    "azimuth": 70.73,
+    "elevation": 6.03,
+    "date": "2013-05-18"
+  },
+  {
+    "azimuth": 69.72,
+    "elevation": 4.96,
+    "date": "2013-05-19"
+  },
+  {
+    "azimuth": 72.17,
+    "elevation": 8.96,
+    "date": "2013-05-20"
+  },
+  {
+    "azimuth": 72.75,
+    "elevation": 10.23,
+    "date": "2013-05-21"
+  },
+  {
+    "azimuth": 72.3,
+    "elevation": 9.91,
+    "date": "2013-05-22"
+  },
+  {
+    "azimuth": 72.62,
+    "elevation": 10.77,
+    "date": "2013-05-23"
+  },
+  {
+    "azimuth": 70.87,
+    "elevation": 8.49,
+    "date": "2013-05-24"
+  },
+  {
+    "azimuth": 90.84,
+    "elevation": 40.19,
+    "date": "2013-05-25"
+  },
+  {
+    "azimuth": 72.57,
+    "elevation": 11.75,
+    "date": "2013-05-26"
+  },
+  {
+    "azimuth": 71.62,
+    "elevation": 10.63,
+    "date": "2013-05-27"
+  },
+  {
+    "azimuth": 71.96,
+    "elevation": 11.47,
+    "date": "2013-05-28"
+  },
+  {
+    "azimuth": 68.15,
+    "elevation": 6.08,
+    "date": "2013-05-29"
+  },
+  {
+    "azimuth": 70.53,
+    "elevation": 10.44,
+    "date": "2013-06-01"
+  },
+  {
+    "azimuth": 69.61,
+    "elevation": 9.31,
+    "date": "2013-06-02"
+  },
+  {
+    "azimuth": 69.46,
+    "elevation": 9.33,
+    "date": "2013-06-03"
+  },
+  {
+    "azimuth": 70.88,
+    "elevation": 11.72,
+    "date": "2013-06-04"
+  },
+  {
+    "azimuth": 70.23,
+    "elevation": 10.95,
+    "date": "2013-06-05"
+  },
+  {
+    "azimuth": 70.6,
+    "elevation": 11.74,
+    "date": "2013-06-06"
+  },
+  {
+    "azimuth": 70.48,
+    "elevation": 11.74,
+    "date": "2013-06-07"
+  },
+  {
+    "azimuth": 68.82,
+    "elevation": 9.42,
+    "date": "2013-06-08"
+  },
+  {
+    "azimuth": 126.76,
+    "elevation": 72.49,
+    "date": "2013-06-09"
+  },
+  {
+    "azimuth": 69.61,
+    "elevation": 10.95,
+    "date": "2013-06-10"
+  },
+  {
+    "azimuth": 70.01,
+    "elevation": 11.71,
+    "date": "2013-06-11"
+  },
+  {
+    "azimuth": 68.89,
+    "elevation": 10.14,
+    "date": "2013-06-12"
+  },
+  {
+    "azimuth": 107.61,
+    "elevation": 63.58,
+    "date": "2013-06-13"
+  },
+  {
+    "azimuth": 71.22,
+    "elevation": 13.97,
+    "date": "2013-06-14"
+  },
+  {
+    "azimuth": 70.64,
+    "elevation": 13.16,
+    "date": "2013-06-15"
+  },
+  {
+    "azimuth": 71.05,
+    "elevation": 13.91,
+    "date": "2013-06-16"
+  },
+  {
+    "azimuth": 83.15,
+    "elevation": 33.96,
+    "date": "2013-06-17"
+  },
+  {
+    "azimuth": 69.91,
+    "elevation": 12.27,
+    "date": "2013-06-18"
+  },
+  {
+    "azimuth": 68.84,
+    "elevation": 10.67,
+    "date": "2013-06-19"
+  },
+  {
+    "azimuth": 69.79,
+    "elevation": 12.16,
+    "date": "2013-06-20"
+  },
+  {
+    "azimuth": 69.74,
+    "elevation": 12.11,
+    "date": "2013-06-21"
+  },
+  {
+    "azimuth": 69.19,
+    "elevation": 11.27,
+    "date": "2013-06-22"
+  },
+  {
+    "azimuth": 69.15,
+    "elevation": 11.21,
+    "date": "2013-06-23"
+  },
+  {
+    "azimuth": 69.11,
+    "elevation": 11.14,
+    "date": "2013-06-24"
+  },
+  {
+    "azimuth": 69.59,
+    "elevation": 11.85,
+    "date": "2013-06-25"
+  },
+  {
+    "azimuth": 68.55,
+    "elevation": 10.23,
+    "date": "2013-06-26"
+  },
+  {
+    "azimuth": 69.05,
+    "elevation": 10.92,
+    "date": "2013-06-27"
+  },
+  {
+    "azimuth": 69.54,
+    "elevation": 11.61,
+    "date": "2013-06-28"
+  },
+  {
+    "azimuth": 69.53,
+    "elevation": 11.53,
+    "date": "2013-06-29"
+  },
+  {
+    "azimuth": 70.04,
+    "elevation": 12.22,
+    "date": "2013-06-30"
+  },
+  {
+    "azimuth": 70.55,
+    "elevation": 12.9,
+    "date": "2013-07-01"
+  },
+  {
+    "azimuth": 70.57,
+    "elevation": 12.81,
+    "date": "2013-07-02"
+  },
+  {
+    "azimuth": 70.09,
+    "elevation": 11.94,
+    "date": "2013-07-03"
+  },
+  {
+    "azimuth": 70.62,
+    "elevation": 12.61,
+    "date": "2013-07-04"
+  },
+  {
+    "azimuth": 71.15,
+    "elevation": 13.29,
+    "date": "2013-07-05"
+  },
+  {
+    "azimuth": 71.2,
+    "elevation": 13.19,
+    "date": "2013-07-06"
+  },
+  {
+    "azimuth": 71.24,
+    "elevation": 13.08,
+    "date": "2013-07-07"
+  },
+  {
+    "azimuth": 70.29,
+    "elevation": 11.41,
+    "date": "2013-07-08"
+  },
+  {
+    "azimuth": 70.85,
+    "elevation": 12.08,
+    "date": "2013-07-09"
+  },
+  {
+    "azimuth": 70.41,
+    "elevation": 11.18,
+    "date": "2013-07-10"
+  },
+  {
+    "azimuth": 66.85,
+    "elevation": 5.68,
+    "date": "2013-07-11"
+  },
+  {
+    "azimuth": 115.5,
+    "elevation": 66.67,
+    "date": "2013-07-12"
+  },
+  {
+    "azimuth": 67.0,
+    "elevation": 5.43,
+    "date": "2013-07-13"
+  },
+  {
+    "azimuth": 67.08,
+    "elevation": 5.31,
+    "date": "2013-07-14"
+  },
+  {
+    "azimuth": 67.17,
+    "elevation": 5.18,
+    "date": "2013-07-15"
+  },
+  {
+    "azimuth": 67.8,
+    "elevation": 5.81,
+    "date": "2013-07-16"
+  },
+  {
+    "azimuth": 67.37,
+    "elevation": 4.91,
+    "date": "2013-07-17"
+  },
+  {
+    "azimuth": 68.01,
+    "elevation": 5.54,
+    "date": "2013-07-18"
+  },
+  {
+    "azimuth": 68.13,
+    "elevation": 5.41,
+    "date": "2013-07-19"
+  },
+  {
+    "azimuth": 68.25,
+    "elevation": 5.27,
+    "date": "2013-07-20"
+  },
+  {
+    "azimuth": 68.38,
+    "elevation": 5.13,
+    "date": "2013-07-21"
+  },
+  {
+    "azimuth": 68.51,
+    "elevation": 4.98,
+    "date": "2013-07-22"
+  },
+  {
+    "azimuth": 69.18,
+    "elevation": 5.61,
+    "date": "2013-07-23"
+  },
+  {
+    "azimuth": 68.79,
+    "elevation": 4.7,
+    "date": "2013-07-24"
+  },
+  {
+    "azimuth": 69.48,
+    "elevation": 5.32,
+    "date": "2013-07-25"
+  },
+  {
+    "azimuth": 69.64,
+    "elevation": 5.17,
+    "date": "2013-07-26"
+  },
+  {
+    "azimuth": 69.8,
+    "elevation": 5.03,
+    "date": "2013-07-27"
+  },
+  {
+    "azimuth": 69.97,
+    "elevation": 4.88,
+    "date": "2013-07-28"
+  },
+  {
+    "azimuth": 70.68,
+    "elevation": 5.51,
+    "date": "2013-07-29"
+  },
+  {
+    "azimuth": 70.86,
+    "elevation": 5.36,
+    "date": "2013-07-30"
+  },
+  {
+    "azimuth": 71.05,
+    "elevation": 5.2,
+    "date": "2013-07-31"
+  },
+  {
+    "azimuth": 71.24,
+    "elevation": 5.05,
+    "date": "2013-08-01"
+  },
+  {
+    "azimuth": 71.44,
+    "elevation": 4.9,
+    "date": "2013-08-02"
+  },
+  {
+    "azimuth": 70.0,
+    "elevation": 2.4,
+    "date": "2013-08-03"
+  },
+  {
+    "azimuth": 71.85,
+    "elevation": 4.59,
+    "date": "2013-08-04"
+  },
+  {
+    "azimuth": 72.06,
+    "elevation": 4.43,
+    "date": "2013-08-05"
+  },
+  {
+    "azimuth": 72.28,
+    "elevation": 4.27,
+    "date": "2013-08-06"
+  },
+  {
+    "azimuth": 72.5,
+    "elevation": 4.12,
+    "date": "2013-08-07"
+  },
+  {
+    "azimuth": 73.28,
+    "elevation": 4.75,
+    "date": "2013-08-08"
+  },
+  {
+    "azimuth": 73.51,
+    "elevation": 4.59,
+    "date": "2013-08-09"
+  },
+  {
+    "azimuth": 73.75,
+    "elevation": 4.43,
+    "date": "2013-08-10"
+  },
+  {
+    "azimuth": 72.34,
+    "elevation": 1.91,
+    "date": "2013-08-11"
+  },
+  {
+    "azimuth": 150.87,
+    "elevation": 68.73,
+    "date": "2013-08-12"
+  },
+  {
+    "azimuth": 72.84,
+    "elevation": 1.58,
+    "date": "2013-08-13"
+  },
+  {
+    "azimuth": 73.1,
+    "elevation": 1.42,
+    "date": "2013-08-14"
+  },
+  {
+    "azimuth": 73.36,
+    "elevation": 1.26,
+    "date": "2013-08-15"
+  },
+  {
+    "azimuth": 74.18,
+    "elevation": 1.89,
+    "date": "2013-08-16"
+  },
+  {
+    "azimuth": 74.45,
+    "elevation": 1.73,
+    "date": "2013-08-17"
+  },
+  {
+    "azimuth": 74.16,
+    "elevation": 0.77,
+    "date": "2013-08-18"
+  },
+  {
+    "azimuth": 74.44,
+    "elevation": 0.61,
+    "date": "2013-08-19"
+  },
+  {
+    "azimuth": 75.89,
+    "elevation": -0.21,
+    "date": "2013-08-24"
+  },
+  {
+    "azimuth": 76.19,
+    "elevation": -0.37,
+    "date": "2013-08-25"
+  },
+  {
+    "azimuth": 77.62,
+    "elevation": 1.08,
+    "date": "2013-08-26"
+  },
+  {
+    "azimuth": 76.8,
+    "elevation": -0.69,
+    "date": "2013-08-27"
+  },
+  {
+    "azimuth": 77.68,
+    "elevation": -0.05,
+    "date": "2013-08-28"
+  },
+  {
+    "azimuth": 77.43,
+    "elevation": -1.02,
+    "date": "2013-08-29"
+  },
+  {
+    "azimuth": 77.75,
+    "elevation": -1.18,
+    "date": "2013-08-30"
+  },
+  {
+    "azimuth": 78.07,
+    "elevation": -1.34,
+    "date": "2013-08-31"
+  },
+  {
+    "azimuth": 78.39,
+    "elevation": -1.51,
+    "date": "2013-09-01"
+  },
+  {
+    "azimuth": 78.72,
+    "elevation": -1.67,
+    "date": "2013-09-02"
+  },
+  {
+    "azimuth": 79.62,
+    "elevation": -1.02,
+    "date": "2013-09-03"
+  },
+  {
+    "azimuth": 79.38,
+    "elevation": -1.99,
+    "date": "2013-09-04"
+  },
+  {
+    "azimuth": 80.29,
+    "elevation": -1.34,
+    "date": "2013-09-05"
+  },
+  {
+    "azimuth": 80.06,
+    "elevation": -2.31,
+    "date": "2013-09-06"
+  },
+  {
+    "azimuth": 80.97,
+    "elevation": -1.66,
+    "date": "2013-09-07"
+  },
+  {
+    "azimuth": 81.87,
+    "elevation": -1.0,
+    "date": "2013-09-08"
+  },
+  {
+    "azimuth": 81.08,
+    "elevation": -2.8,
+    "date": "2013-09-09"
+  },
+  {
+    "azimuth": 81.43,
+    "elevation": -2.96,
+    "date": "2013-09-10"
+  },
+  {
+    "azimuth": 81.78,
+    "elevation": -3.12,
+    "date": "2013-09-11"
+  },
+  {
+    "azimuth": 82.12,
+    "elevation": -3.28,
+    "date": "2013-09-12"
+  },
+  {
+    "azimuth": 83.05,
+    "elevation": -2.63,
+    "date": "2013-09-13"
+  },
+  {
+    "azimuth": 83.4,
+    "elevation": -2.79,
+    "date": "2013-09-14"
+  },
+  {
+    "azimuth": 83.75,
+    "elevation": -2.95,
+    "date": "2013-09-15"
+  },
+  {
+    "azimuth": 84.1,
+    "elevation": -3.12,
+    "date": "2013-09-16"
+  },
+  {
+    "azimuth": 84.46,
+    "elevation": -3.28,
+    "date": "2013-09-17"
+  },
+  {
+    "azimuth": 84.82,
+    "elevation": -3.44,
+    "date": "2013-09-18"
+  },
+  {
+    "azimuth": 85.18,
+    "elevation": -3.6,
+    "date": "2013-09-19"
+  },
+  {
+    "azimuth": 85.53,
+    "elevation": -3.76,
+    "date": "2013-09-20"
+  },
+  {
+    "azimuth": 161.21,
+    "elevation": 55.37,
+    "date": "2013-09-21"
+  },
+  {
+    "azimuth": 87.95,
+    "elevation": -1.62,
+    "date": "2013-09-22"
+  },
+  {
+    "azimuth": 87.18,
+    "elevation": -3.43,
+    "date": "2013-09-23"
+  },
+  {
+    "azimuth": 162.09,
+    "elevation": 54.29,
+    "date": "2013-09-24"
+  },
+  {
+    "azimuth": 105.54,
+    "elevation": 20.76,
+    "date": "2013-09-25"
+  },
+  {
+    "azimuth": 87.69,
+    "elevation": -4.75,
+    "date": "2013-09-26"
+  },
+  {
+    "azimuth": 88.05,
+    "elevation": -4.92,
+    "date": "2013-09-27"
+  },
+  {
+    "azimuth": 88.97,
+    "elevation": -4.26,
+    "date": "2013-09-28"
+  },
+  {
+    "azimuth": 88.77,
+    "elevation": -5.25,
+    "date": "2013-09-29"
+  },
+  {
+    "azimuth": 89.69,
+    "elevation": -4.59,
+    "date": "2013-09-30"
+  },
+  {
+    "azimuth": 90.61,
+    "elevation": -3.94,
+    "date": "2013-10-01"
+  },
+  {
+    "azimuth": 90.4,
+    "elevation": -4.93,
+    "date": "2013-10-02"
+  },
+  {
+    "azimuth": 90.76,
+    "elevation": -5.1,
+    "date": "2013-10-03"
+  },
+  {
+    "azimuth": 91.11,
+    "elevation": -5.28,
+    "date": "2013-10-04"
+  },
+  {
+    "azimuth": 122.51,
+    "elevation": 32.22,
+    "date": "2013-10-05"
+  },
+  {
+    "azimuth": 109.54,
+    "elevation": 18.65,
+    "date": "2013-10-06"
+  },
+  {
+    "azimuth": 93.28,
+    "elevation": -4.14,
+    "date": "2013-10-07"
+  },
+  {
+    "azimuth": 92.51,
+    "elevation": -5.96,
+    "date": "2013-10-08"
+  },
+  {
+    "azimuth": 107.37,
+    "elevation": 14.14,
+    "date": "2013-10-09"
+  },
+  {
+    "azimuth": 107.71,
+    "elevation": 13.94,
+    "date": "2013-10-10"
+  },
+  {
+    "azimuth": 95.22,
+    "elevation": -4.02,
+    "date": "2013-10-11"
+  },
+  {
+    "azimuth": 108.37,
+    "elevation": 13.54,
+    "date": "2013-10-12"
+  },
+  {
+    "azimuth": 95.88,
+    "elevation": -4.39,
+    "date": "2013-10-13"
+  },
+  {
+    "azimuth": 95.66,
+    "elevation": -5.39,
+    "date": "2013-10-14"
+  },
+  {
+    "azimuth": 109.35,
+    "elevation": 12.93,
+    "date": "2013-10-15"
+  },
+  {
+    "azimuth": 109.67,
+    "elevation": 12.72,
+    "date": "2013-10-16"
+  },
+  {
+    "azimuth": 94.98,
+    "elevation": -8.41,
+    "date": "2013-10-17"
+  },
+  {
+    "azimuth": 169.79,
+    "elevation": 45.92,
+    "date": "2013-10-18"
+  },
+  {
+    "azimuth": 98.38,
+    "elevation": -4.68,
+    "date": "2013-10-19"
+  },
+  {
+    "azimuth": 111.53,
+    "elevation": 12.65,
+    "date": "2013-10-20"
+  },
+  {
+    "azimuth": 111.84,
+    "elevation": 12.44,
+    "date": "2013-10-21"
+  },
+  {
+    "azimuth": 112.13,
+    "elevation": 12.22,
+    "date": "2013-10-22"
+  },
+  {
+    "azimuth": 99.07,
+    "elevation": -6.25,
+    "date": "2013-10-23"
+  },
+  {
+    "azimuth": 112.7,
+    "elevation": 11.79,
+    "date": "2013-10-24"
+  },
+  {
+    "azimuth": 112.98,
+    "elevation": 11.57,
+    "date": "2013-10-25"
+  },
+  {
+    "azimuth": 101.05,
+    "elevation": -5.2,
+    "date": "2013-10-26"
+  },
+  {
+    "azimuth": 110.46,
+    "elevation": 7.3,
+    "date": "2013-10-27"
+  },
+  {
+    "azimuth": 110.13,
+    "elevation": 6.32,
+    "date": "2013-10-28"
+  },
+  {
+    "azimuth": 115.92,
+    "elevation": 9.84,
+    "date": "2013-11-04"
+  },
+  {
+    "azimuth": 102.04,
+    "elevation": -9.67,
+    "date": "2013-11-05"
+  },
+  {
+    "azimuth": 116.35,
+    "elevation": 9.39,
+    "date": "2013-11-06"
+  },
+  {
+    "azimuth": 120.93,
+    "elevation": 14.05,
+    "date": "2013-11-07"
+  },
+  {
+    "azimuth": 118.19,
+    "elevation": 10.58,
+    "date": "2013-11-08"
+  },
+  {
+    "azimuth": 116.97,
+    "elevation": 8.72,
+    "date": "2013-11-09"
+  },
+  {
+    "azimuth": 117.16,
+    "elevation": 8.5,
+    "date": "2013-11-10"
+  },
+  {
+    "azimuth": 117.35,
+    "elevation": 8.28,
+    "date": "2013-11-11"
+  },
+  {
+    "azimuth": 117.53,
+    "elevation": 8.06,
+    "date": "2013-11-12"
+  },
+  {
+    "azimuth": 117.71,
+    "elevation": 7.84,
+    "date": "2013-11-13"
+  },
+  {
+    "azimuth": 117.88,
+    "elevation": 7.62,
+    "date": "2013-11-14"
+  },
+  {
+    "azimuth": 118.5,
+    "elevation": 7.95,
+    "date": "2013-11-15"
+  },
+  {
+    "azimuth": 118.66,
+    "elevation": 7.73,
+    "date": "2013-11-16"
+  },
+  {
+    "azimuth": 118.81,
+    "elevation": 7.51,
+    "date": "2013-11-17"
+  },
+  {
+    "azimuth": 119.42,
+    "elevation": 7.84,
+    "date": "2013-11-18"
+  },
+  {
+    "azimuth": 119.09,
+    "elevation": 7.09,
+    "date": "2013-11-19"
+  },
+  {
+    "azimuth": 119.23,
+    "elevation": 6.88,
+    "date": "2013-11-20"
+  },
+  {
+    "azimuth": 119.35,
+    "elevation": 6.67,
+    "date": "2013-11-21"
+  },
+  {
+    "azimuth": 119.47,
+    "elevation": 6.46,
+    "date": "2013-11-22"
+  },
+  {
+    "azimuth": 120.04,
+    "elevation": 6.79,
+    "date": "2013-11-23"
+  },
+  {
+    "azimuth": 128.5,
+    "elevation": 15.28,
+    "date": "2013-11-24"
+  },
+  {
+    "azimuth": 120.71,
+    "elevation": 6.91,
+    "date": "2013-11-25"
+  },
+  {
+    "azimuth": 120.34,
+    "elevation": 6.19,
+    "date": "2013-11-26"
+  },
+  {
+    "azimuth": 128.72,
+    "elevation": 14.66,
+    "date": "2013-11-27"
+  },
+  {
+    "azimuth": 120.5,
+    "elevation": 5.79,
+    "date": "2013-11-28"
+  },
+  {
+    "azimuth": 136.61,
+    "elevation": 20.62,
+    "date": "2013-11-29"
+  },
+  {
+    "azimuth": 121.1,
+    "elevation": 5.94,
+    "date": "2013-11-30"
+  },
+  {
+    "azimuth": 130.5,
+    "elevation": 15.3,
+    "date": "2013-12-01"
+  },
+  {
+    "azimuth": 153.83,
+    "elevation": 29.26,
+    "date": "2013-12-02"
+  },
+  {
+    "azimuth": 121.71,
+    "elevation": 5.91,
+    "date": "2013-12-03"
+  },
+  {
+    "azimuth": 155.95,
+    "elevation": 29.69,
+    "date": "2013-12-04"
+  },
+  {
+    "azimuth": 130.58,
+    "elevation": 14.57,
+    "date": "2013-12-05"
+  },
+  {
+    "azimuth": 122.26,
+    "elevation": 5.92,
+    "date": "2013-12-06"
+  },
+  {
+    "azimuth": 129.03,
+    "elevation": 12.81,
+    "date": "2013-12-07"
+  },
+  {
+    "azimuth": 117.48,
+    "elevation": -0.31,
+    "date": "2013-12-08"
+  },
+  {
+    "azimuth": 126.05,
+    "elevation": 9.54,
+    "date": "2013-12-09"
+  },
+  {
+    "azimuth": 122.76,
+    "elevation": 5.81,
+    "date": "2013-12-10"
+  },
+  {
+    "azimuth": 145.09,
+    "elevation": 24.03,
+    "date": "2013-12-11"
+  },
+  {
+    "azimuth": 124.1,
+    "elevation": 6.92,
+    "date": "2013-12-13"
+  },
+  {
+    "azimuth": 113.84,
+    "elevation": -6.22,
+    "date": "2013-12-14"
+  },
+  {
+    "azimuth": 123.12,
+    "elevation": 5.62,
+    "date": "2013-12-15"
+  },
+  {
+    "azimuth": 123.53,
+    "elevation": 6.01,
+    "date": "2013-12-16"
+  },
+  {
+    "azimuth": 123.49,
+    "elevation": 5.89,
+    "date": "2013-12-17"
+  },
+  {
+    "azimuth": 123.43,
+    "elevation": 5.77,
+    "date": "2013-12-18"
+  },
+  {
+    "azimuth": 123.37,
+    "elevation": 5.65,
+    "date": "2013-12-19"
+  },
+  {
+    "azimuth": 123.76,
+    "elevation": 6.06,
+    "date": "2013-12-20"
+  },
+  {
+    "azimuth": 123.69,
+    "elevation": 5.95,
+    "date": "2013-12-21"
+  },
+  {
+    "azimuth": 123.61,
+    "elevation": 5.85,
+    "date": "2013-12-22"
+  },
+  {
+    "azimuth": 123.53,
+    "elevation": 5.76,
+    "date": "2013-12-23"
+  }
+]

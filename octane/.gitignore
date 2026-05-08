@@ -1,0 +1,12 @@
+# Go build artifact
+/octane
+
+# Local environment configuration
+/octane.env
+*.env
+
+# Build caches
+.gocache/
+
+# Backup directories
+/backups/

@@ -1,0 +1,21 @@
+__pycache__/
+**/__pycache__/
+*.pyc
+**/.venv/
+.venv/
+venv/
+node_modules/
+.DS_Store
+.gocache/
+**/ .gocache/
+*.env
+ai_auth.txt
+*.log
+*.csv
+*.tar.gz
+*.zip
+*.bundle
+*.so
+test_*mb
+backups/
+**/backups/

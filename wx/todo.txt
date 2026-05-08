@@ -1,0 +1,156 @@
+✅ When It’s Done, We’ll Proceed With:
+
+🧰 Packaging It as a Suite
+
+Move all scripts into a bin/ directory
+
+Create Makefile or .sh runners (make all, run_step1, run_step3…)
+
+📦 User Interaction Layer
+
+Prompt for:
+
+images_root, json_root, optional --gps
+
+Optional dry-run vs write
+
+Interactive CLI with menus or guided prompts
+
+📋 JSON Merge Policy
+
+Choose behavior:
+
+append: Keep old + add new weather
+
+overwrite: Replace old block
+
+skip_if_exists: Leave untouched if present
+
+📍 Option to Inject GPS Manually
+
+For cases when EXIF has no location:
+
+Input lat/lon as args
+
+Used in weather lookup
+
+📜 Logging + Summary Stats
+
+CLI-friendly real-time log
+
+Final report breakdown: % updated, skipped, fallback used…
+
+🧩 Suggested Next Enhancements
+1. Show Weather Injection Status in Browser
+
+Let the browser show whether each file:
+
+✅ Has injected weather data (based on presence of its JSON)
+
+⏳ Is queued or pending (based on step3 report?)
+
+❌ Failed (if listed in error report)
+
+✅ This would make the browser a powerful visual debug tool for weather injection status.
+
+2. Link JSON View from Metadata Panel
+
+From the PHP browser, you could:
+
+Add a link like:
+
+<a href="/jsons/filename.json" target="_blank">View JSON</a>
+
+
+Or preview its contents inline with an “expand JSON” button.
+
+3. Allow Filtering or Tagging
+
+Later, if EXIF/metadata or weather tags are rich enough, you can:
+
+Add tag-based filtering
+
+Sort files by time, aperture, etc.
+
+If you’d like I can generate:
+
+A sidebar version of the browser for tagging + filters
+
+A real-time indicator next to filenames (✅ Injected, ⏳ Pending, ❌ Failed)
+
+Let me know which you want next and I’ll build it.
+
+ehden_step3_inject_json_final.py
+----------------------------------------
+Purpose:
+--------
+Inject hourly historical weather data into image-associated JSON files, using a reliable CSV mapping of image filenames to UTC timestamps, bypassing fragile EXIF metadata.
+Usage:
+------
+python3 ehden_step3_inject_json_final.py \
+  --images-root "<IMAGE_ROOT>" \
+  --json-root "<JSON_ROOT>" \
+  --db "<weather_cache.sqlite>" \
+  --csv-map "<harcoded_date.csv>" \
+  --out-report "<report.csv>" \
+  --list-file "<images.txt>" \
+  [--write]
+Inputs:
+-------
+--images-root: Directory containing image files (used for relative pathing).
+--json-root: Directory where corresponding JSON files are located.
+--db: SQLite database with `weather_hourly` table (includes hour_utc).
+--csv-map: CSV file mapping image filenames to UTC timestamps.
+--list-file: List of absolute image paths to process.
+--out-report: Output CSV summarizing results.
+--write: Actually modify JSONs; if omitted, dry-run mode is used.
+Mode of Operation:
+------------------
+1. Load the hardcoded CSV into memory as a dictionary:
+     { filename.jpg: UTC timestamp }
+2. For each image path in --list-file:
+    a. Extract the filename.
+    b. Look up the UTC timestamp from the map.
+    c. Check if the UTC hour exists in the weather database.
+    d. If it does:
+        - Inject a `weather` field into the matching JSON file:
+            {
+              "provider": "open-meteo",
+              "hour_utc": "<timestamp>"
+            }
+    e. Else:
+        - Log that weather data was unavailable.
+    f. All outcomes are logged in --out-report.
+Behavior:
+---------
+- Robust against missing EXIF data.
+- Skips images without matching JSON files.
+- Dry-run enabled unless --write is specified.
+- Uses tqdm for progress feedback in terminal.
+Fallback Handling:
+------------------
+- Missing image in UTC map     → skip_no_hour
+- JSON file missing            → skip_no_json
+- Weather data not in DB       → skip_no_wx
+- Write error                  → error
+- Success                      → updated
+Sample Output Line (CSV):
+--------------------------
+/path/to/image.jpg,/path/to/json.json,updated,2013-05-08T02:23:00Z,
+Benefits:
+---------
+- Fully deterministic pipeline.
+- Bypasses unreliable EXIF metadata.
+- Trusted timestamps from externally validated CSV.
+- DST is already accounted for in the CSV.
+- Faster and more stable processing over 160k+ images.
+Outputs:
+--------
+- JSONs updated in-place (only with --write).
+- Report file with status of each image.
+Example Weather Block (Injected):
+---------------------------------
+"weather": {
+  "provider": "open-meteo",
+  "hour_utc": "2013-05-08T02:23:00Z"
+}

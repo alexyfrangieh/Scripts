@@ -1,0 +1,44 @@
+ISP Speedtest Report (2025-11-27 to 2025-11-30)
+Generated: 2025-11-30 22:09:19
+
+Coverage
+- Samples: 796 total | 597 successful, 199 errors | Success rate: 75.0%
+- Window: 2025-11-27T14:54:35 to 2025-11-30T09:15:01
+- Frequency: Cron every ~5 minutes
+
+Performance (successful tests only)
+- Download Mbps: avg 11.23, median 11.79, p10 4.91, p90 16.60, min 0.96, max 20.68
+- Upload Mbps:   avg 2.80, median 2.95, p10 2.42, p90 3.10, min 0.25, max 3.26
+- Ping ms:       avg 84.79, median 63.13, p10 53.17, p90 98.49, min 39.60, max 791.21
+
+Reliability findings
+- Error occurrences: 199 (reasons: Unable to connect to servers to test latency. x130, HTTP Error 403: Forbidden x61, <urlopen error [Errno -2] Name or service not known> x7, <urlopen error timed out> x1)
+- Longest error streaks:
+  • 3 consecutive failures from 2025-11-29 03:55:27 to 2025-11-29 04:05:03 (~10 min)
+  • 3 consecutive failures from 2025-11-29 08:55:26 to 2025-11-29 09:05:01 (~10 min)
+  • 3 consecutive failures from 2025-11-29 09:30:06 to 2025-11-29 09:41:01 (~11 min)
+
+Daily snapshot (averages over successful tests)
+Date       | OK | Err | Avg Down | Avg Up | Avg Ping
+2025-11-27 |  85 |  23 |     8.97 |    2.78 |   117.99
+2025-11-28 | 215 |  73 |    11.65 |    2.86 |    71.77
+2025-11-29 | 212 |  76 |    10.38 |    2.72 |    93.55
+2025-11-30 |  85 |  27 |    14.54 |    2.90 |    62.71
+
+Worst samples (lowest download, successful tests)
+Timestamp                | Down | Up   | Ping | Server
+2025-11-29T14:55:01 | 0.96 | 2.41 | 282.13 | Beirut (speedtest1.idm.net.lb:8080)
+2025-11-28T22:55:01 | 0.98 | 0.80 | 138.58 | Adma (speed.alfa.com.lb:8080)
+2025-11-29T21:20:01 | 1.00 | 2.99 | 141.12 | Jdeideh (speedtest1.ogero.gov.lb:8080)
+2025-11-27T20:50:01 | 1.17 | 2.85 | 215.50 | Rosh Ha'Ayin (speedtest.il-rh.kamatera.com:8080)
+2025-11-29T09:55:01 | 1.48 | 2.50 | 296.11 | Adma (speed.alfa.com.lb:8080)
+
+Notes for ISP
+• Frequent failures: “Unable to connect to servers to test latency” (130 occurrences) and HTTP
+403 (61 occurrences) indicate reachability or throttling issues at the speedtest endpoint.
+Failures cluster in short streaks, causing about 25% of runs to fail.
+• Even on successful runs, download throughput often sits around 11 Mbps with dips below 1 Mbps
+in the worst cases, while latency spikes reached 791 ms, which is far above normal broadband
+performance.
+• Request investigation of path stability to the listed Beirut speedtest servers and any
+upstream filtering leading to 403 errors.

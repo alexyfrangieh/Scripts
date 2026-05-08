@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Rendezvous Console</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  </head>
+  <body class="bg-slate-900 text-slate-100 min-h-screen">
+    <main class="max-w-4xl mx-auto py-12 px-6 space-y-6">
+      <header>
+        <h1 class="text-3xl font-semibold tracking-tight">Rendezvous Monitor</h1>
+        <p class="text-slate-400">
+          Environment:
+          <span class="font-mono text-slate-200">{{ environment }}</span>
+        </p>
+      </header>
+
+      <section class="bg-slate-800/70 border border-slate-700 rounded-lg p-6 space-y-4">
+        <h2 class="text-xl font-medium">Status Snapshot</h2>
+        {% if nodes %}
+        <div class="grid gap-4 sm:grid-cols-2">
+          {% for node in nodes %}
+          <article class="rounded-lg border border-slate-700 bg-slate-900/70 p-4 space-y-2">
+            <header class="flex items-center justify-between">
+              <h3 class="text-lg font-semibold text-slate-100">{{ node.node_id }}</h3>
+              {% if node.last_lease_id %}
+              <span class="text-xs font-mono text-emerald-300">lease {{ node.last_lease_id[:8] }}</span>
+              {% else %}
+              <span class="text-xs text-slate-500">idle</span>
+              {% endif %}
+            </header>
+            <dl class="space-y-1 text-sm text-slate-300">
+              <div class="flex justify-between">
+                <dt class="text-slate-400">Last seen</dt>
+                <dd class="font-mono">{{ node.last_seen_at.isoformat() }}</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-slate-400">Uptime</dt>
+                <dd>{{ node.health.get("uptime_s", 0) }} s</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-slate-400">Load (1m)</dt>
+                <dd>{{ "%.2f"|format(node.health.get("load_1m", 0.0)) }}</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-slate-400">Disk /</dt>
+                <dd>{{ node.health.get("disk_root_pct", 0) }}%</dd>
+              </div>
+              {% set temp = node.health.get("temp_c") %}
+              <div class="flex justify-between">
+                <dt class="text-slate-400">Temp</dt>
+                <dd>
+                  {% if temp is not none %} {{ "%.1f"|format(temp) }}°C {% else %} n/a {% endif %}
+                </dd>
+              </div>
+            </dl>
+            {% if node.host_info %}
+            <div class="rounded bg-slate-800/60 p-3 text-xs font-mono text-slate-300 space-y-1">
+              <div>{{ node.host_info.get("pretty_name", node.host_info.get("system", "")) }}</div>
+              <div>{{ node.host_info.get("kernel", "") }} {{ node.host_info.get("machine", "") }}</div>
+            </div>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-slate-300">
+          Waiting for nodes to check in. Once an agent posts a health bundle, it will appear here with a neofetch-style
+          snapshot.
+        </p>
+        {% endif %}
+      </section>
+
+      <section class="bg-slate-800/70 border border-slate-700 rounded-lg p-6 space-y-4">
+        <h2 class="text-xl font-medium">Quick Actions</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <a
+            href="https://github.com/fastapi/fastapi"
+            class="block bg-emerald-600/90 hover:bg-emerald-500 text-center rounded-md py-3 font-medium transition"
+            target="_blank"
+            rel="noreferrer"
+            >FastAPI Docs</a
+          >
+          <a
+            href="https://htmx.org/docs/"
+            class="block bg-sky-600/90 hover:bg-sky-500 text-center rounded-md py-3 font-medium transition"
+            target="_blank"
+            rel="noreferrer"
+            >HTMX Patterns</a
+          >
+        </div>
+        <p class="text-slate-400 text-sm">
+          Use these references while expanding the console; replace this panel with live controls once task plumbing is
+          ready.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

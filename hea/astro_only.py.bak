@@ -1,0 +1,904 @@
+#!/usr/bin/env python3
+"""
+Time-Based Astronomical Event Matcher - Matches image capture times to specific astronomical events
+Analyzes the exact time of image capture and determines which astronomical period it falls within.
+
+Key Functions:
+1. AstronomicalEventMatcher: Determines which astronomical event a time falls within
+2. Enhanced DateTimeExtractor: Extracts both date and time from EXIF data
+3. JSONProcessor: Main processing engine with time-based matching logic
+4. All original functionality preserved: interactive menu, error tracking, batch processing
+"""
+
+import os
+import csv
+import json
+import glob
+import logging
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple, NamedTuple
+from pathlib import Path
+from datetime import datetime, timezone, timedelta, time
+import re
+import tqdm
+
+# Constants
+GENERATOR_NAME = 'astronomical-event-matcher'
+GENERATOR_VERSION = '1.0.0'
+JSON_PATTERN = '*.json'
+ERROR_CSV = 'astronomical_matching_errors.csv'
+NO_DATE_CSV = 'no_datetime_files.csv'
+
+# Setup logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    handlers=[logging.StreamHandler()]
+)
+logger = logging.getLogger(__name__)
+
+@dataclass
+class Config:
+    """Configuration for astronomical event matching."""
+    json_dir: str
+    ephemeris_csv: str
+    overwrite: bool = False
+    batch_size: int = 100
+    timezone_offset: str = "+02:00"
+
+class ProcessingResult(NamedTuple):
+    """Result of processing a single JSON file."""
+    success: bool
+    json_path: str
+    capture_datetime: Optional[str] = None
+    astronomical_event: Optional[str] = None
+    error_message: Optional[str] = None
+
+class AstronomicalEventMatcher:
+    """
+    Determines which astronomical event a specific time falls within.
+    
+    Events in order of preference:
+    1. sunrise/sunset (exact times)
+    2. astronomical_twilight_dawn/dusk 
+    3. nautical_twilight_dawn/dusk
+    4. civil_twilight_dawn/dusk
+    5. day/night
+    """
+    
+    # Event definitions with time ranges and priorities
+    EVENT_DEFINITIONS = [
+        ('sunrise', 'sunrise', 0),  # Exact time events (0 minute tolerance)
+        ('sunset', 'sunset', 0),
+        ('true_noon', 'true_noon', 0),
+        ('moonrise', 'moonrise', 0),
+        ('moonset', 'moonset', 0),
+        
+        # Twilight periods (time ranges)
+        ('astronomical_twilight_dawn', ('dawn_astro', 'sunrise'), 1),
+        ('astronomical_twilight_dusk', ('sunset', 'dusk_astro'), 1),
+        ('nautical_twilight_dawn', ('dawn_nautical', 'dawn_astro'), 2),
+        ('nautical_twilight_dusk', ('dusk_nautical', 'dusk_astro'), 2),
+        ('civil_twilight_dawn', ('dawn_civil', 'dawn_nautical'), 3),
+        ('civil_twilight_dusk', ('dusk_civil', 'dusk_nautical'), 3),
+        
+        # Day and night periods
+        ('day', ('sunrise', 'sunset'), 4),
+        ('night', ('dusk_astro', 'dawn_astro'), 5),  # Crosses midnight
+    ]
+    
+    @staticmethod
+    def parse_time_string(time_str: str) -> Optional[time]:
+        """Parse time string in HH:MM:SS format to time object."""
+        if not time_str or time_str.strip().upper() in ['N/A', 'NA', '', '-', 'NULL']:
+            return None
+        
+        try:
+            # Handle HH:MM:SS format
+            time_str = time_str.strip()
+            if ':' in time_str:
+                parts = time_str.split(':')
+                if len(parts) >= 2:
+                    hour = int(parts[0])
+                    minute = int(parts[1])
+                    second = int(parts[2]) if len(parts) > 2 else 0
+                    return time(hour, minute, second)
+        except (ValueError, IndexError):
+            pass
+        
+        logger.warning(f"Could not parse time string: {time_str}")
+        return None
+    
+    @classmethod
+    def determine_astronomical_event(cls, capture_time: time, ephemeris_data: Dict) -> Optional[Dict]:
+        """
+        Determine which astronomical event the capture time falls within.
+        Returns a dictionary with event information.
+        """
+        if not capture_time or not ephemeris_data:
+            return None
+        
+        # Parse all available times from ephemeris data
+        parsed_times = {}
+        for field, value in ephemeris_data.items():
+            if field != 'date' and field != 'moon_phase':  # Skip non-time fields
+                parsed_time = cls.parse_time_string(str(value) if value else '')
+                if parsed_time:
+                    parsed_times[field] = parsed_time
+        
+        if not parsed_times:
+            logger.debug("No valid times found in ephemeris data")
+            return None
+        
+        # Check each event type in order of priority
+        matched_events = []
+        
+        for event_name, time_spec, priority in cls.EVENT_DEFINITIONS:
+            match_result = cls._check_event_match(capture_time, time_spec, parsed_times)
+            if match_result:
+                matched_events.append({
+                    'event': event_name,
+                    'priority': priority,
+                    'details': match_result,
+                    'capture_time': capture_time.strftime('%H:%M:%S')
+                })
+        
+        if not matched_events:
+            # Default to general time classification
+            return cls._classify_general_time(capture_time, parsed_times)
+        
+        # Return the highest priority match (lowest priority number)
+        best_match = min(matched_events, key=lambda x: x['priority'])
+        
+        # Add moon phase if available
+        if 'moon_phase' in ephemeris_data and ephemeris_data['moon_phase']:
+            try:
+                best_match['moon_phase'] = float(ephemeris_data['moon_phase'])
+            except (ValueError, TypeError):
+                pass
+        
+        return best_match
+    
+    @classmethod
+    def _check_event_match(cls, capture_time: time, time_spec, parsed_times: Dict) -> Optional[Dict]:
+        """Check if capture_time matches a specific event time specification."""
+        
+        # Handle exact time events (sunrise, sunset, etc.)
+        if isinstance(time_spec, str):
+            if time_spec in parsed_times:
+                event_time = parsed_times[time_spec]
+                # Allow 5-minute tolerance for exact events
+                time_diff = cls._time_difference_minutes(capture_time, event_time)
+                if time_diff <= 5:  # Within 5 minutes
+                    return {
+                        'type': 'exact_event',
+                        'event_time': event_time.strftime('%H:%M:%S'),
+                        'time_difference_minutes': time_diff
+                    }
+            return None
+        
+        # Handle time range events (twilight periods, day/night)
+        elif isinstance(time_spec, tuple) and len(time_spec) == 2:
+            start_field, end_field = time_spec
+            
+            if start_field not in parsed_times or end_field not in parsed_times:
+                return None
+            
+            start_time = parsed_times[start_field]
+            end_time = parsed_times[end_field]
+            
+            # Handle periods that cross midnight (like night)
+            if start_time > end_time:  # Crosses midnight
+                if capture_time >= start_time or capture_time <= end_time:
+                    return {
+                        'type': 'time_range',
+                        'start_time': start_time.strftime('%H:%M:%S'),
+                        'end_time': end_time.strftime('%H:%M:%S'),
+                        'crosses_midnight': True
+                    }
+            else:  # Normal time range
+                if start_time <= capture_time <= end_time:
+                    return {
+                        'type': 'time_range',
+                        'start_time': start_time.strftime('%H:%M:%S'),
+                        'end_time': end_time.strftime('%H:%M:%S'),
+                        'crosses_midnight': False
+                    }
+        
+        return None
+    
+    @staticmethod
+    def _time_difference_minutes(time1: time, time2: time) -> float:
+        """Calculate absolute difference between two time objects in minutes."""
+        # Convert to minutes since midnight
+        minutes1 = time1.hour * 60 + time1.minute + time1.second / 60
+        minutes2 = time2.hour * 60 + time2.minute + time2.second / 60
+        
+        # Calculate absolute difference
+        diff = abs(minutes1 - minutes2)
+        
+        # Handle wrap-around (difference across midnight)
+        return min(diff, 1440 - diff)  # 1440 minutes in a day
+    
+    @classmethod
+    def _classify_general_time(cls, capture_time: time, parsed_times: Dict) -> Dict:
+        """Fallback classification when no specific events match."""
+        
+        # Basic day/night classification
+        if 'sunrise' in parsed_times and 'sunset' in parsed_times:
+            sunrise = parsed_times['sunrise']
+            sunset = parsed_times['sunset']
+            
+            if sunrise <= capture_time <= sunset:
+                return {
+                    'event': 'day',
+                    'priority': 10,
+                    'details': {
+                        'type': 'general_classification',
+                        'reason': 'between_sunrise_sunset'
+                    },
+                    'capture_time': capture_time.strftime('%H:%M:%S')
+                }
+            else:
+                return {
+                    'event': 'night',
+                    'priority': 10,
+                    'details': {
+                        'type': 'general_classification',
+                        'reason': 'outside_sunrise_sunset'
+                    },
+                    'capture_time': capture_time.strftime('%H:%M:%S')
+                }
+        
+        # If no sunrise/sunset data, return unknown
+        return {
+            'event': 'unknown',
+            'priority': 99,
+            'details': {
+                'type': 'general_classification',
+                'reason': 'insufficient_ephemeris_data'
+            },
+            'capture_time': capture_time.strftime('%H:%M:%S')
+        }
+
+class EphemerisLoader:
+    """Loads and indexes ephemeris data from CSV for fast lookups."""
+    
+    def __init__(self, csv_path: str):
+        self.csv_path = csv_path
+        self.ephemeris_data = {}
+        self.date_range = None
+        
+    def load_ephemeris_csv(self) -> bool:
+        """Load ephemeris CSV data into indexed dictionary."""
+        if not os.path.exists(self.csv_path):
+            logger.error(f"Ephemeris CSV file not found: {self.csv_path}")
+            return False
+        
+        try:
+            with open(self.csv_path, 'r', encoding='utf-8') as f:
+                reader = csv.DictReader(f)
+                
+                if not all(col in reader.fieldnames for col in ['date']):
+                    logger.error("CSV must contain at least a 'date' column")
+                    return False
+                
+                dates = []
+                for row in reader:
+                    date_str = row.get('date', '').strip()
+                    if not date_str:
+                        continue
+                    
+                    # Clean up the row data, handle N/A values
+                    clean_row = {}
+                    for key, value in row.items():
+                        if key and value:
+                            clean_value = value.strip()
+                            if clean_value.upper() in ['N/A', 'NA', '', '-']:
+                                clean_row[key] = None
+                            else:
+                                clean_row[key] = clean_value
+                        else:
+                            clean_row[key] = None
+                    
+                    self.ephemeris_data[date_str] = clean_row
+                    dates.append(date_str)
+                
+                if dates:
+                    self.date_range = (min(dates), max(dates))
+                    logger.info(f"Loaded {len(self.ephemeris_data)} ephemeris records")
+                    logger.info(f"Date range: {self.date_range[0]} to {self.date_range[1]}")
+                    return True
+                else:
+                    logger.error("No valid ephemeris data found in CSV")
+                    return False
+                    
+        except Exception as e:
+            logger.error(f"Error loading ephemeris CSV: {e}")
+            return False
+    
+    def get_ephemeris_for_date(self, date_str: str) -> Optional[Dict]:
+        """Get ephemeris data for a specific date (YYYY-MM-DD format)."""
+        return self.ephemeris_data.get(date_str)
+    
+    def get_available_date_range(self) -> Optional[Tuple[str, str]]:
+        """Get the range of available dates in the ephemeris data."""
+        return self.date_range
+
+class DateTimeExtractor:
+    """Enhanced extractor that gets both date and time from EXIF data."""
+    
+    @staticmethod
+    def extract_capture_datetime(exif_data: Dict, timezone_offset: str = "+02:00") -> Optional[Tuple[str, time]]:
+        """
+        Extract capture date and time from EXIF data.
+        Returns tuple of (date_string, time_object) or None.
+        """
+        if not isinstance(exif_data, dict):
+            return None
+        
+        # Try different datetime fields in order of preference
+        datetime_fields = [
+            'SubSecCreateDate',    # Most precise
+            'DateTimeOriginal',    # Original capture time
+            'CreateDate',          # File creation time
+            'DateTime'             # Last modified time
+        ]
+        
+        for field in datetime_fields:
+            if field in exif_data and exif_data[field]:
+                try:
+                    result = DateTimeExtractor.parse_exif_datetime_full(exif_data[field], timezone_offset)
+                    if result:
+                        return result
+                except Exception as e:
+                    logger.debug(f"Failed to parse {field}: {exif_data[field]}, error: {e}")
+                    continue
+        
+        return None
+    
+    @staticmethod
+    def parse_exif_datetime_full(datetime_str: str, default_timezone: str = "+02:00") -> Optional[Tuple[str, time]]:
+        """
+        Parse EXIF datetime string into (date_string, time_object) tuple.
+        Handles various EXIF datetime formats.
+        """
+        if not datetime_str or not datetime_str.strip():
+            return None
+        
+        datetime_str = datetime_str.strip()
+        
+        # Common EXIF datetime patterns
+        patterns = [
+            # With subseconds: "2013:01:26 21:21:57.3"
+            r'^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2}):(\d{2})\.?\d*$',
+            # Standard format: "2013:01:26 21:21:57"
+            r'^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}):(\d{2}):(\d{2})$',
+            # ISO format: "2013-01-26T21:21:57"
+            r'^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2}).*$',
+        ]
+        
+        for pattern in patterns:
+            match = re.match(pattern, datetime_str)
+            if match:
+                year, month, day, hour, minute, second = match.groups()
+                date_str = f"{year}-{month}-{day}"
+                time_obj = time(int(hour), int(minute), int(second))
+                return (date_str, time_obj)
+        
+        # Try date-only patterns (return with default time)
+        date_patterns = [
+            r'^(\d{4}):(\d{2}):(\d{2})$',
+            r'^(\d{4})-(\d{2})-(\d{2})$'
+        ]
+        
+        for pattern in date_patterns:
+            match = re.match(pattern, datetime_str)
+            if match:
+                year, month, day = match.groups()
+                date_str = f"{year}-{month}-{day}"
+                # Return with noon as default time
+                return (date_str, time(12, 0, 0))
+        
+        logger.warning(f"Unable to parse datetime: {datetime_str}")
+        return None
+
+class AstronomicalValidator:
+    """Validates processing requirements and detects completed work."""
+    
+    @staticmethod
+    def has_astronomical_data(data: Dict) -> bool:
+        """Check if JSON data contains astronomical event information."""
+        if not isinstance(data, dict):
+            return False
+        
+        astronomical = data.get('astronomical_event', {})
+        if not isinstance(astronomical, dict):
+            return False
+        
+        return 'event' in astronomical
+    
+    @staticmethod
+    def has_ephemeris_data(data: Dict) -> bool:
+        """Check if JSON data contains ephemeris information."""
+        if not isinstance(data, dict):
+            return False
+        
+        ephemeris = data.get('ephemeris', {})
+        if not isinstance(ephemeris, dict):
+            return False
+        
+        # Check if we have basic ephemeris fields
+        basic_fields = ['date', 'sunrise', 'sunset']
+        return any(field in ephemeris for field in basic_fields)
+    
+    @classmethod
+    def needs_processing(cls, json_path: str, overwrite: bool) -> bool:
+        """Determine if a file needs astronomical event processing."""
+        if overwrite:
+            return True
+        
+        if not os.path.exists(json_path):
+            return False
+        
+        try:
+            with open(json_path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            return not cls.has_astronomical_data(data)
+        except Exception as e:
+            logger.debug(f"Error reading {json_path}: {e}")
+            return True
+
+class SafeJSONHandler:
+    """Thread-safe JSON file operations with atomic writes."""
+    
+    @staticmethod
+    def load_json(path: str) -> Dict:
+        """Load JSON file safely, return empty dict if not found or corrupted."""
+        if not os.path.exists(path):
+            return {}
+        
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            logger.warning(f"Corrupted JSON file {path}: {e}")
+            return {}
+        except Exception as e:
+            logger.error(f"Error reading JSON file {path}: {e}")
+            return {}
+    
+    @staticmethod
+    def save_json(path: str, data: Dict) -> bool:
+        """Save JSON file with atomic write (temp file + rename)."""
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            
+            temp_path = path + '.tmp'
+            with open(temp_path, 'w', encoding='utf-8') as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+            
+            os.rename(temp_path, path)
+            return True
+            
+        except Exception as e:
+            logger.error(f"Error saving JSON file {path}: {e}")
+            try:
+                if os.path.exists(temp_path):
+                    os.unlink(temp_path)
+            except:
+                pass
+            return False
+
+class ErrorTracker:
+    """Tracks processing errors and writes them to CSV for analysis."""
+    
+    def __init__(self, output_dir: str):
+        self.error_file = os.path.join(output_dir, ERROR_CSV)
+        self.no_date_file = os.path.join(output_dir, NO_DATE_CSV)
+        self._init_error_files()
+    
+    def _init_error_files(self):
+        """Initialize error CSV files with headers."""
+        try:
+            if not os.path.exists(self.error_file):
+                with open(self.error_file, 'w', newline='', encoding='utf-8') as f:
+                    writer = csv.writer(f)
+                    writer.writerow(['json_path', 'error_message', 'capture_datetime', 'timestamp'])
+        except Exception as e:
+            logger.error(f"Failed to initialize error file: {e}")
+        
+        try:
+            if not os.path.exists(self.no_date_file):
+                with open(self.no_date_file, 'w', newline='', encoding='utf-8') as f:
+                    writer = csv.writer(f)
+                    writer.writerow(['json_path', 'reason', 'timestamp'])
+        except Exception as e:
+            logger.error(f"Failed to initialize no-date file: {e}")
+    
+    def log_error(self, json_path: str, error_message: str, capture_datetime: str = ""):
+        """Log a processing error to the CSV file."""
+        try:
+            with open(self.error_file, 'a', newline='', encoding='utf-8') as f:
+                writer = csv.writer(f)
+                writer.writerow([
+                    json_path, 
+                    str(error_message),
+                    capture_datetime,
+                    datetime.now(timezone.utc).isoformat()
+                ])
+            logger.debug(f"Logged error for {json_path}: {error_message}")
+        except Exception as e:
+            logger.error(f"Failed to log error for {json_path}: {e}")
+    
+    def log_no_date_file(self, json_path: str, reason: str = "No EXIF datetime found"):
+        """Log a file without datetime information."""
+        try:
+            with open(self.no_date_file, 'a', newline='', encoding='utf-8') as f:
+                writer = csv.writer(f)
+                writer.writerow([
+                    json_path,
+                    reason,
+                    datetime.now(timezone.utc).isoformat()
+                ])
+            logger.debug(f"Logged no-date file {json_path}: {reason}")
+        except Exception as e:
+            logger.error(f"Failed to log no-date file {json_path}: {e}")
+    
+    def get_failed_files(self) -> List[str]:
+        """Read error CSV and return list of failed file paths for reprocessing."""
+        if not os.path.exists(self.error_file):
+            return []
+        
+        failed_files = []
+        try:
+            with open(self.error_file, 'r', encoding='utf-8') as f:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    if 'json_path' in row and row['json_path']:
+                        failed_files.append(row['json_path'])
+        except Exception as e:
+            logger.error(f"Failed to read error file: {e}")
+        
+        return failed_files
+
+class JSONProcessor:
+    """Main processing engine that coordinates astronomical event matching."""
+    
+    def __init__(self, config: Config, ephemeris_loader: EphemerisLoader):
+        self.config = config
+        self.ephemeris_loader = ephemeris_loader
+        self.json_handler = SafeJSONHandler()
+        self.datetime_extractor = DateTimeExtractor()
+        self.error_tracker = ErrorTracker(config.json_dir)
+        self.event_matcher = AstronomicalEventMatcher()
+    
+    def process_batch(self, json_paths: List[str]) -> List[ProcessingResult]:
+        """Process a batch of JSON files for astronomical event matching."""
+        results = []
+        
+        for json_path in json_paths:
+            result = self.process_single_file(json_path)
+            results.append(result)
+        
+        return results
+    
+    def process_single_file(self, json_path: str) -> ProcessingResult:
+        """Process a single JSON file to add astronomical event data."""
+        try:
+            # Load existing JSON data
+            data = self.json_handler.load_json(json_path)
+            if not data:
+                error_msg = "Failed to load JSON file or file is empty"
+                self.error_tracker.log_error(json_path, error_msg)
+                return ProcessingResult(
+                    success=False,
+                    json_path=json_path,
+                    error_message=error_msg
+                )
+            
+            # Check if EXIF data exists
+            exif_data = data.get('exif', {})
+            if not exif_data:
+                error_msg = "No EXIF data found in JSON file"
+                self.error_tracker.log_no_date_file(json_path, "No EXIF data")
+                return ProcessingResult(
+                    success=False,
+                    json_path=json_path,
+                    error_message=error_msg
+                )
+            
+            # Extract capture datetime from EXIF
+            datetime_result = self.datetime_extractor.extract_capture_datetime(
+                exif_data, 
+                self.config.timezone_offset
+            )
+            
+            if not datetime_result:
+                error_msg = "Could not extract datetime from EXIF data"
+                self.error_tracker.log_no_date_file(json_path, "DateTime extraction failed")
+                return ProcessingResult(
+                    success=False,
+                    json_path=json_path,
+                    error_message=error_msg
+                )
+            
+            capture_date, capture_time = datetime_result
+            capture_datetime_str = f"{capture_date} {capture_time.strftime('%H:%M:%S')}"
+            
+            # Try to use existing ephemeris data first
+            ephemeris_record = None
+            data_source = "existing"
+            
+            # Check if ephemeris data already exists in JSON
+            validator = AstronomicalValidator()
+            if validator.has_ephemeris_data(data):
+                ephemeris_record = data.get('ephemeris', {})
+                logger.debug(f"Using existing ephemeris data for {json_path}")
+            else:
+                # Fall back to CSV lookup
+                ephemeris_record = self.ephemeris_loader.get_ephemeris_for_date(capture_date)
+                data_source = "csv"
+                logger.debug(f"Using CSV ephemeris data for {json_path}")
+            
+            if not ephemeris_record:
+                error_msg = f"No ephemeris data found for date {capture_date}"
+                self.error_tracker.log_error(json_path, error_msg, capture_datetime_str)
+                return ProcessingResult(
+                    success=False,
+                    json_path=json_path,
+                    capture_datetime=capture_datetime_str,
+                    error_message=error_msg
+                )
+            
+            # Determine astronomical event
+            event_data = self.event_matcher.determine_astronomical_event(capture_time, ephemeris_record)
+            if not event_data:
+                error_msg = "Could not determine astronomical event"
+                self.error_tracker.log_error(json_path, error_msg, capture_datetime_str)
+                return ProcessingResult(
+                    success=False,
+                    json_path=json_path,
+                    capture_datetime=capture_datetime_str,
+                    error_message=error_msg
+                )
+            
+            # Replace ephemeris data with astronomical event data
+            # Remove old ephemeris and ephemeris_meta if they exist
+            if 'ephemeris' in data:
+                del data['ephemeris']
+            if 'ephemeris_meta' in data:
+                del data['ephemeris_meta']
+            
+            # Add astronomical event data
+            data['astronomical_event'] = event_data
+            
+            # Add metadata
+            data['astronomical_meta'] = {
+                'matcher': GENERATOR_NAME,
+                'version': GENERATOR_VERSION,
+                'matched_at': datetime.now(timezone.utc).isoformat(),
+                'capture_date': capture_date,
+                'capture_time': capture_time.strftime('%H:%M:%S'),
+                'timezone_offset': self.config.timezone_offset,
+                'ephemeris_source': data_source,  # Track where ephemeris data came from
+                'replaced_ephemeris': data_source == "existing"  # Flag if we replaced existing data
+            }
+            
+            # Save updated JSON file
+            if self.json_handler.save_json(json_path, data):
+                return ProcessingResult(
+                    success=True,
+                    json_path=json_path,
+                    capture_datetime=capture_datetime_str,
+                    astronomical_event=event_data['event']
+                )
+            else:
+                error_msg = "Failed to save updated JSON file"
+                self.error_tracker.log_error(json_path, error_msg, capture_datetime_str)
+                return ProcessingResult(
+                    success=False,
+                    json_path=json_path,
+                    capture_datetime=capture_datetime_str,
+                    error_message=error_msg
+                )
+                
+        except Exception as e:
+            error_msg = f"Processing error: {str(e)}"
+            logger.error(f"Failed to process {json_path}: {error_msg}")
+            self.error_tracker.log_error(json_path, error_msg)
+            return ProcessingResult(
+                success=False,
+                json_path=json_path,
+                error_message=error_msg
+            )
+
+def find_json_files(json_dir: str, recursive: bool = True) -> List[str]:
+    """Find all JSON files in directory."""
+    json_files = []
+    
+    if recursive:
+        for root, dirs, files in os.walk(json_dir):
+            for file in files:
+                if file.lower().endswith('.json'):
+                    json_files.append(os.path.join(root, file))
+    else:
+        json_files.extend(glob.glob(os.path.join(json_dir, JSON_PATTERN)))
+    
+    return sorted(set(json_files))
+
+def chunk_list(lst: List, chunk_size: int) -> List[List]:
+    """Split list into chunks of specified size."""
+    return [lst[i:i + chunk_size] for i in range(0, len(lst), chunk_size)]
+
+def interactive_menu():
+    """Interactive menu for configuring and running astronomical event matching."""
+    print(f"\n{GENERATOR_NAME.title()} v{GENERATOR_VERSION}")
+    print("=" * 60)
+    print("Matches image capture times to specific astronomical events")
+    print("Events: sunrise, sunset, twilights, day, night, moon events")
+    print("\nProcessing behavior:")
+    print("- Uses existing 'ephemeris' data in JSON files if present")
+    print("- Falls back to CSV lookup if no ephemeris data exists")
+    print("- Replaces ephemeris section with specific astronomical event")
+    
+    # Get JSON directory
+    while True:
+        json_dir = input("\nEnter JSON files directory path: ").strip()
+        if os.path.isdir(json_dir):
+            break
+        print("Directory doesn't exist. Please try again.")
+    
+    # Get ephemeris CSV file
+    print("\nEphemeris CSV file (used only if JSON files lack ephemeris data):")
+    while True:
+        ephemeris_csv = input("Enter ephemeris CSV file path: ").strip()
+        if os.path.isfile(ephemeris_csv):
+            break
+        print("File doesn't exist. Please try again.")
+    
+    # Other options
+    overwrite = input("\nOverwrite existing astronomical event data? (y/N): ").lower().startswith('y')
+    
+    # Timezone offset
+    timezone_offset = input("Timezone offset (default +02:00): ").strip()
+    if not timezone_offset:
+        timezone_offset = "+02:00"
+    
+    # Batch size
+    batch_size = 100
+    batch_input = input(f"Batch size for processing (default {batch_size}): ").strip()
+    if batch_input:
+        try:
+            batch_size = max(1, min(int(batch_input), 1000))
+        except ValueError:
+            pass
+    
+    # Create config
+    config = Config(
+        json_dir=json_dir,
+        ephemeris_csv=ephemeris_csv,
+        overwrite=overwrite,
+        batch_size=batch_size,
+        timezone_offset=timezone_offset
+    )
+    
+    return config
+
+def main():
+    """Main processing function."""
+    try:
+        # Interactive configuration
+        config = interactive_menu()
+        
+        print(f"\nLoading ephemeris data from: {config.ephemeris_csv}")
+        
+        # Initialize and load ephemeris data
+        ephemeris_loader = EphemerisLoader(config.ephemeris_csv)
+        if not ephemeris_loader.load_ephemeris_csv():
+            print("Failed to load ephemeris data!")
+            return
+        
+        date_range = ephemeris_loader.get_available_date_range()
+        if date_range:
+            print(f"Ephemeris date range: {date_range[0]} to {date_range[1]}")
+        
+        print(f"\nScanning for JSON files in: {config.json_dir}")
+        
+        # Find JSON files
+        all_json_files = find_json_files(config.json_dir)
+        if not all_json_files:
+            print("No JSON files found!")
+            return
+        
+        print(f"Found {len(all_json_files)} JSON files")
+        
+        # Initialize processor
+        processor = JSONProcessor(config, ephemeris_loader)
+        
+        # Check for previous errors to reprocess
+        failed_files = processor.error_tracker.get_failed_files()
+        if failed_files and not config.overwrite:
+            reprocess = input(f"\nFound {len(failed_files)} previously failed files. Reprocess them? (y/N): ")
+            if reprocess.lower().startswith('y'):
+                all_json_files = [f for f in all_json_files if f in failed_files]
+                print(f"Reprocessing {len(all_json_files)} failed files")
+        
+        # Determine what needs processing
+        validator = AstronomicalValidator()
+        to_process = []
+        
+        print("Checking existing work...")
+        for json_path in tqdm.tqdm(all_json_files, desc="Analyzing", unit="file"):
+            if validator.needs_processing(json_path, config.overwrite):
+                to_process.append(json_path)
+        
+        if not to_process:
+            print("All JSON files already have astronomical event data!")
+            return
+        
+        print(f"Processing {len(to_process)} files in batches of {config.batch_size}...")
+        
+        # Process files in batches
+        success_count = 0
+        error_count = 0
+        no_date_count = 0
+        no_ephemeris_count = 0
+        event_counts = {}
+        
+        # Split into batches
+        batches = chunk_list(to_process, config.batch_size)
+        
+        with tqdm.tqdm(total=len(to_process), desc="Processing", unit="file") as pbar:
+            for batch in batches:
+                results = processor.process_batch(batch)
+                
+                for result in results:
+                    if result.success:
+                        success_count += 1
+                        # Count events
+                        event = result.astronomical_event or 'unknown'
+                        event_counts[event] = event_counts.get(event, 0) + 1
+                        pbar.set_postfix_str(f"✓ {event}")
+                    else:
+                        error_count += 1
+                        if "No EXIF data" in (result.error_message or "") or \
+                           "extract datetime" in (result.error_message or ""):
+                            no_date_count += 1
+                        elif "No ephemeris data found" in (result.error_message or ""):
+                            no_ephemeris_count += 1
+                        
+                        pbar.set_postfix_str(f"✗ {os.path.basename(result.json_path)}")
+                    
+                    pbar.update(1)
+        
+        # Summary
+        print(f"\nProcessing Complete!")
+        print(f"Success: {success_count}")
+        print(f"Errors: {error_count}")
+        if no_date_count > 0:
+            print(f"No datetime found: {no_date_count}")
+        if no_ephemeris_count > 0:
+            print(f"No ephemeris match: {no_ephemeris_count}")
+        print(f"JSON directory: {config.json_dir}")
+        
+        if error_count > 0:
+            print(f"Error details: {os.path.join(config.json_dir, ERROR_CSV)}")
+            if no_date_count > 0:
+                print(f"No-datetime files: {os.path.join(config.json_dir, NO_DATE_CSV)}")
+            print("   Run again to reprocess failed files.")
+        
+        # Show astronomical event distribution
+        if event_counts:
+            print(f"\nAstronomical Events Detected:")
+            for event, count in sorted(event_counts.items(), key=lambda x: x[1], reverse=True):
+                print(f"   {event}: {count} images")
+        
+    except KeyboardInterrupt:
+        print("\nProcessing interrupted by user")
+    except Exception as e:
+        logger.error(f"Unexpected error: {e}", exc_info=True)
+
+if __name__ == '__main__':
+    main()

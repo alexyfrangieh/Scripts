@@ -1,0 +1,11 @@
+Scope: /web/strobos only
+
+1- remove zoom control from sources tab
+2- let 1:1 be true pixel 100%
+3- default on load fit preview
+4-fit button, fit preview in remainder excluding header and tabs pane
+5-in source tab, fragment import into separate boxes just like view,iport,crop,canvas
+6- check server path (/strobos) on initial load, or do a force load, debug output
+7-in palette: palette list do not show unless you re-select from drop down
+8-make an adjacent box displaying the color swatches, and make a headline with the palette name and number of colors
+9-Use LAB is not working

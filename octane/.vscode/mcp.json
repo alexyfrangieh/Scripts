@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "c64bridge": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "c64bridge@latest"]
+    }
+  }
+}
